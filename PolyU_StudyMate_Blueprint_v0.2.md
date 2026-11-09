@@ -82,12 +82,15 @@ All module boundaries use validated **Pydantic** models. Store authoritative cou
 |---|---|---|
 | `Subject` | `subject_id`, `canonical_title` | Internal ID stable across codes |
 | `SubjectVersion` | `subject_id`, `academic_year`, `code`, `title`, `offering_department`, `credits`, `source_ids`, `verification_status` | Distinct versions; no silent latest-version fallback |
+| `SubjectContent` (pending) | `subject_id`, `academic_year`, `summary_en`, `topic_tags`, `source_ids` | Optional record for an exact subject version. Derive the summary and tags from the official SDF's **Subject Synopsis / Indicative Syllabus** and cite the relevant pages. |
 | `SubjectAlias` | `from_code`, `to_subject_id`, `relation_type`, `effective_year`, `source_ids`, `verified` | `previous_code`, `official_equivalence`, and `prerequisite_alternative` must **not** be merged |
 | `SubjectRule` | `subject_id`, `academic_year`, `prerequisite_expr`, `exclusion_expr`, `corequisite_expr`, `source_ids`, `verified` | `null` = missing/unverified, **not** no restriction |
 | `Assessment` | `subject_id`, `academic_year`, `components: [{type, weight_pct}]`, `source_ids` | Check totals and component semantics |
 | `Offering` | `subject_id`, `academic_year`, `semester`, `status`, `source_ids`, `verified` | One record per subject, academic year and semester. `S1` and `S2` denote Semesters 1 and 2, and `S3` denotes Summer Term. `offered` records a tentative official listing, while `not_offered` requires explicit negative evidence. A blank cell, unlisted semester or missing record means `unknown`. Confirm registration and seats through PolyU's registration system. |
 | `ProgrammeRule` | `programme_id`, `intake_year`, `requirements`, `source_ids`, `verified` | Apply only to matching programme/cohort |
 | `SourceRef` | `source_id`, `url_or_document`, `document_title`, `academic_year`, `page_or_section`, `access_level`, `checked_at` | Retain evidence & permission classification |
+
+**Pending data work:** The initial pilot JSON lacks syllabus summaries and topic tags. Start with the six pilot subjects. Extract a short English summary and a small set of normalized topic tags from each applicable SDF, verify them against the cited pages, and import approved `SubjectContent` records from JSON into SQLite before implementing interest-based ranking. Treat content as `unknown` when the SDF's applicability to the requested academic year is unverified.
 
 ### 3.1 Logical expression contract
 
@@ -204,14 +207,14 @@ run_chat(message: str, profile: StudentProfile, history: list[ChatMessage]) -> C
 
 **Implementation path:**
 1. Build candidate pool for the target term; remove previously completed subjects. Only subjects with verified course-level eligibility **and** recorded `offered` status enter the primary ranked candidate list. Separate `unknown` / “verify first” subjects.
-2. Rank feasible individual subjects with fixed, normalized weights over interest match, assessment match and programme relevance. Persist score breakdown and textual reasons; the LLM may phrase explanations but cannot change scores.
+2. Rank feasible individual subjects with fixed, normalized weights over interest match, assessment match and programme relevance. Match normalized `StudentProfile.interests` against the requested year's `SubjectContent.topic_tags`. Include the matched topics and their `source_ids` in the recommendation reasons. Mark missing or unverified content as `unknown` for interest matching. Persist the score breakdown and reasons, and use the LLM only to phrase those reasons.
 3. The **Planner** supports add/remove from `selected_subject_ids`, checks total credits against `max_credits`, duplicate/completed entries, individual eligibility, and available offering information. Clearly distinguish candidate ranking from **validating the selected bundle**; do not claim an optimal schedule.
 4. Implement `simulate_profile_change` as a pure function (does not mutate the input profile), returning the new profile and the delta in recommendations, eligibility and plan validity. The UI commits a change only after user action and then reuses this result.
 5. Keep planner table/cards, prerequisite graph and chat synchronized through the same `StudentProfile`; invalid/unknown items remain visible with explanations rather than being silently erased.
 
 **Demo:** Change preference checkboxes, observe deterministic re-ranking; add subjects and show credit total; raise/lower cap; remove a completed prerequisite and immediately see affected recommendations and graph status.
 
-**Tests:** Never include known-ineligible candidates in primary recommendations; no score drift on same inputs; credit calculations; stale state; no accidental treatment of planned subjects as completed; simulation diff correctness; recoverable invalid plans.
+**Tests:** Never include known-ineligible candidates in primary recommendations; no score drift on same inputs; credit calculations; stale state; no accidental treatment of planned subjects as completed; simulation diff correctness; recoverable invalid plans. For otherwise equally ranked subjects with different verified topic tags, changing the student's interests should change their order and produce a cited explanation. Test missing content as `unknown`.
 
 ## 8. Streamlit interface contract
 
@@ -228,9 +231,9 @@ All views call the same services. Streamlit reruns after state changes, but avoi
 | Phase | Primary work | Dependencies | Exit gate / tangible output |
 |---|---|---|---|
 | **P0 — Freeze scope/contracts** | Confirm cohort, term, data permissions; create repo/models/fixtures; define statuses, graph, plan and simulation contracts | None | Schemas validated; synthetic end-to-end fixture; CI/pytest runs |
-| **P1 — Versioned data & TC1** | Collect/verify 10–15 subjects, build SQLite, aliases, assessment data, citation metadata, retrieval | P0 | Old/new search + versioned course facts reproducibly correct |
+| **P1 — Versioned data & TC1** | Collect/verify 10–15 subjects, build SQLite, aliases, assessment data, pilot syllabus summaries and topic tags, citation metadata, retrieval | P0 | Old/new search + versioned course facts reproducibly correct |
 | **P2 — Inference & TC2 backend** | AND/OR rule parser, backward proofs, forward eligibility inference, tri-state reports, graph payload | P1 | Unit tests pass; proof trace and graph agree with eligibility |
-| **P3 — Planner & TC3 backend** | Hard filters, ranking, selected-bundle validation, pure what-if simulator | P2 | Deterministic rankings; credits/violations correctly updated |
+| **P3 — Planner & TC3 backend** | Hard filters, ranking, selected-bundle validation, pure what-if simulator | P2 and verified pilot `SubjectContent` | Deterministic interest-based rankings with cited topic matches; credits/violations correctly updated |
 | **P4 — User-facing interactivity** | Streamlit course explorer, profile controls, graph visualization, planner and synchronized state | P1–P3 | One complete interactive journey works without calling an LLM on each UI change |
 | **P5 — LLM chat integration** | Grounded retrieval, intent/tool router, read-only service tools, citations and uncertainty wording | P1–P4 (can partly run in parallel) | Chat asks / resolves / checks / recommends via shared engines |
 | **P6 — Evaluation & deployment** | Public GitHub repo, Cloud secrets/deployment, tests, results, README, PPT, 7-min walkthrough | Working end-to-end | Public URL, source zip, repeatable scripted live demo |

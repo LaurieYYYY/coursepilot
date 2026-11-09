@@ -1,6 +1,8 @@
 import io
 import json
 from pathlib import Path
+from ssl import SSLCertVerificationError
+from urllib.error import HTTPError, URLError
 
 import pytest
 
@@ -252,6 +254,27 @@ def test_current_old_code_takes_priority_over_history(profile, llm):
     assert "TEST-OLD-A resolves to TEST-A" in result.answer
     assert "TEST-B" not in result.answer
     assert result.source_ids == [CATALOG, ARCHIVE]
+
+
+@pytest.mark.parametrize(
+    "error, message",
+    [
+        (HTTPError("https://example.com", 402, "private details", {}, None), "HTTP 402"),
+        (URLError(SSLCertVerificationError("private details")), "TLS certificate"),
+        (TimeoutError("private details"), "timed out"),
+        (URLError("private details"), "Could not connect"),
+    ],
+)
+def test_language_service_reports_safe_failure_details(monkeypatch, error, message):
+    def fake_urlopen(request, *, timeout):
+        raise error
+
+    monkeypatch.setattr(chat, "urlopen", fake_urlopen)
+    client = chat.ChatCompletionsClient("https://example.com", "fake-model", "test-token")
+    with pytest.raises(chat.LLMError, match=message) as raised:
+        client.complete([])
+    assert "private details" not in str(raised.value)
+    assert "test-token" not in str(raised.value)
 
 
 def test_cli_wires_env_configured_client_to_sqlite(profile, monkeypatch, capsys):

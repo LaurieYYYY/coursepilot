@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 import os
 import re
+from ssl import SSLCertVerificationError
 from typing import Annotated, Literal
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from pydantic import Field, StringConstraints, ValidationError, field_validator
@@ -73,10 +75,19 @@ class ChatCompletionsClient:
             request = Request(self.url, data=json.dumps(body).encode(), headers=headers)
             with urlopen(request, timeout=20) as response:
                 content = json.load(response)["choices"][0]["message"]["content"]
-        except (OSError, ValueError, KeyError, IndexError, TypeError):
-            raise LLMError("The language service could not interpret your question. Please try again.") from None
-        if not isinstance(content, str):
-            raise LLMError("The language service returned an invalid response. Please try again.")
+        except HTTPError as error:
+            raise LLMError(f"The language service returned HTTP {error.code}.") from None
+        except OSError as error:
+            reason = error.reason if isinstance(error, URLError) else error
+            if isinstance(reason, SSLCertVerificationError):
+                raise LLMError("Could not verify the language service's TLS certificate.") from None
+            if isinstance(reason, TimeoutError):
+                raise LLMError("The language service request timed out.") from None
+            raise LLMError("Could not connect to the language service.") from None
+        except (ValueError, KeyError, IndexError, TypeError):
+            raise LLMError("The language service returned an invalid Chat Completions response.") from None
+        if not isinstance(content, str) or not content.strip():
+            raise LLMError("The language service returned an invalid Chat Completions response.")
         return content
 
 

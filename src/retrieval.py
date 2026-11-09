@@ -1,0 +1,109 @@
+"""Keyword retrieval over sourced facts for one explicit academic year."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterator
+
+from .models import EvidenceBundle, EvidenceSnippet
+from .repository import (
+    ACADEMIC_YEAR_PATTERN,
+    Repository,
+    lookup_key,
+    open_repository,
+    validate_academic_year,
+)
+from .resolver import resolve_in_repository
+
+YEAR_MENTION = re.compile(rf"(?<!\d){ACADEMIC_YEAR_PATTERN}(?!\d)")
+WORDS = re.compile(r"[^\W_]+(?:[-_][^\W_]+)*")
+TOPIC_WORDS = {
+    "subject": {"credit", "credits", "department", "title"},
+    "assessment": {"assessment", "assessments", "exam", "examination", "weight", "weights"},
+    "prerequisite": {"prerequisite", "prerequisites"},
+    "exclusion": {"exclusion", "exclusions"},
+    "corequisite": {"corequisite", "corequisites", "co-requisite", "co-requisites"},
+    "offering": {"offering", "offerings", "offered", "semester"},
+}
+QUESTION_WORDS = set(
+    "a an and are can course do does for how i in is of or please tell me the to what when which with".split()
+)
+
+
+def subject_evidence(
+    repository: Repository, subject_id: str, year: str
+) -> Iterator[tuple[str, EvidenceSnippet]]:
+    view = repository.get_subject(subject_id, year)
+    version = view.version
+    label = f"{version.code} {version.title} ({year})"
+    department = version.offering_department or "unknown"
+    credits = "unknown" if version.credits is None else f"{version.credits:g}"
+    yield "subject", EvidenceSnippet(
+        text=f"{label}: {credits} credits, department {department} ({version.verification_status}).",
+        source_ids=version.source_ids,
+    )
+    if view.assessment is not None:
+        components = ", ".join(
+            f"{part.type} {part.weight_pct:g}%" for part in view.assessment.components
+        )
+        yield "assessment", EvidenceSnippet(
+            text=f"{label}: assessment — {components}.", source_ids=view.assessment.source_ids
+        )
+    if view.rules is not None:
+        for kind in ("prerequisite", "exclusion", "corequisite"):
+            expression = getattr(view.rules, f"{kind}_expr")
+            value = "unknown"
+            if view.rules.verified and expression is not None:
+                value = expression.model_dump_json()
+            yield kind, EvidenceSnippet(
+                text=f"{label}: {kind} — {value}.", source_ids=view.rules.source_ids
+            )
+    for offering in repository.offerings(subject_id, year):
+        verification = "verified" if offering.verified else "unverified"
+        yield "offering", EvidenceSnippet(
+            text=f"{label}: {offering.semester} offering listing — {offering.status.value} ({verification}).",
+            source_ids=offering.source_ids,
+        )
+
+
+def search_knowledge(question: str, subject_ids: list[str] | None) -> EvidenceBundle:
+    years = set(YEAR_MENTION.findall(question))
+    if len(years) != 1:
+        raise ValueError("question must specify exactly one academic year in YYYY/YY format")
+    year = validate_academic_year(years.pop())
+    query = lookup_key(YEAR_MENTION.sub(" ", question))
+    words = set(WORDS.findall(query))
+    topics = {kind for kind, keywords in TOPIC_WORDS.items() if words & keywords}
+    terms = words - QUESTION_WORDS
+
+    with open_repository() as repository:
+        focused_ids = None if subject_ids is None else dict.fromkeys(subject_ids)
+        if focused_ids is None:
+            codes = words & repository.known_code_keys()
+            if codes:
+                focused_ids = dict.fromkeys(
+                    match.subject_id
+                    for code in sorted(codes)
+                    for match in resolve_in_repository(repository, code, year)
+                )
+        if focused_ids is None:
+            title_ids = {
+                version.subject_id
+                for version in repository.versions(year)
+                if lookup_key(version.title)
+                and re.search(rf"(?<!\w){re.escape(lookup_key(version.title))}(?!\w)", query)
+            }
+            if title_ids:
+                focused_ids = dict.fromkeys(sorted(title_ids))
+
+        ids = focused_ids if focused_ids is not None else [
+            version.subject_id for version in repository.versions(year)
+        ]
+        snippets = []
+        for subject_id in ids:
+            for kind, snippet in subject_evidence(repository, subject_id, year):
+                if topics and kind not in topics:
+                    continue
+                if focused_ids is not None or terms.intersection(WORDS.findall(lookup_key(snippet.text))):
+                    snippets.append(snippet)
+    return EvidenceBundle(snippets=snippets)

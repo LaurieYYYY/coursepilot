@@ -1,0 +1,164 @@
+{
+  "synthetic": true,
+  "description": "TEST DATA ONLY. All subjects, codes, programme details, and sources are fictional.",
+  "subjects": [
+    {"subject_id": "SUBJECT_A", "canonical_title": "Synthetic Subject A"},
+    {"subject_id": "SUBJECT_B", "canonical_title": "Synthetic Subject B"},
+    {"subject_id": "SUBJECT_C", "canonical_title": "Synthetic Subject C"},
+    {"subject_id": "SUBJECT_X", "canonical_title": "Synthetic Target X"}
+  ],
+  "subject_versions": [
+    {
+      "subject_id": "SUBJECT_A",
+      "academic_year": "2025/26",
+      "code": "TEST-OLD-A",
+      "title": "Synthetic Subject A",
+      "offering_department": "Synthetic Department",
+      "credits": 3,
+      "source_ids": ["TEST_SOURCE_ARCHIVE"],
+      "verification_status": "verified"
+    },
+    {
+      "subject_id": "SUBJECT_A",
+      "academic_year": "2026/27",
+      "code": "TEST-A",
+      "title": "Synthetic Subject A",
+      "offering_department": "Synthetic Department",
+      "credits": 3,
+      "source_ids": ["TEST_SOURCE_CATALOG"],
+      "verification_status": "verified"
+    },
+    {
+      "subject_id": "SUBJECT_B",
+      "academic_year": "2026/27",
+      "code": "TEST-B",
+      "title": "Synthetic Subject B",
+      "offering_department": "Synthetic Department",
+      "credits": 3,
+      "source_ids": ["TEST_SOURCE_CATALOG"],
+      "verification_status": "verified"
+    },
+    {
+      "subject_id": "SUBJECT_C",
+      "academic_year": "2026/27",
+      "code": "TEST-C",
+      "title": "Synthetic Subject C",
+      "offering_department": "Synthetic Department",
+      "credits": 3,
+      "source_ids": ["TEST_SOURCE_CATALOG"],
+      "verification_status": "verified"
+    },
+    {
+      "subject_id": "SUBJECT_X",
+      "academic_year": "2026/27",
+      "code": "TEST-X",
+      "title": "Synthetic Target X",
+      "offering_department": "Synthetic Department",
+      "credits": 3,
+      "source_ids": ["TEST_SOURCE_CATALOG"],
+      "verification_status": "verified"
+    }
+  ],
+  "subject_aliases": [
+    {
+      "from_code": "TEST-OLD-A",
+      "to_subject_id": "SUBJECT_A",
+      "relation_type": "previous_code",
+      "effective_year": "2026/27",
+      "source_ids": ["TEST_SOURCE_CATALOG", "TEST_SOURCE_ARCHIVE"],
+      "verified": true
+    }
+  ],
+  "subject_rules": [
+    {
+      "subject_id": "SUBJECT_A",
+      "academic_year": "2026/27",
+      "prerequisite_expr": {"all": []},
+      "exclusion_expr": {"all": []},
+      "corequisite_expr": {"all": []},
+      "source_ids": ["TEST_SOURCE_CATALOG"],
+      "verified": true
+    },
+    {
+      "subject_id": "SUBJECT_B",
+      "academic_year": "2026/27",
+      "prerequisite_expr": null,
+      "exclusion_expr": null,
+      "corequisite_expr": null,
+      "source_ids": ["TEST_SOURCE_CATALOG"],
+      "verified": false
+    },
+    {
+      "subject_id": "SUBJECT_X",
+      "academic_year": "2026/27",
+      "prerequisite_expr": {
+        "all": [
+          {"any": [{"course": "SUBJECT_A"}, {"course": "SUBJECT_B"}]},
+          {"course": "SUBJECT_C"}
+        ]
+      },
+      "exclusion_expr": {"all": []},
+      "corequisite_expr": {"all": []},
+      "source_ids": ["TEST_SOURCE_CATALOG"],
+      "verified": true
+    }
+  ],
+  "assessments": [
+    {
+      "subject_id": "SUBJECT_X",
+      "academic_year": "2026/27",
+      "components": [
+        {"type": "project", "weight_pct": 60},
+        {"type": "coursework", "weight_pct": 40}
+      ],
+      "source_ids": ["TEST_SOURCE_CATALOG"]
+    }
+  ],
+  "offerings": [
+    {
+      "subject_id": "SUBJECT_X",
+      "academic_year": "2026/27",
+      "semester": "S2",
+      "status": "offered",
+      "source_ids": ["TEST_SOURCE_CATALOG"],
+      "verified": true
+    }
+  ],
+  "source_refs": [
+    {
+      "source_id": "TEST_SOURCE_CATALOG",
+      "url_or_document": "synthetic-catalog-2026-27",
+      "document_title": "TEST DATA: Synthetic Catalog",
+      "academic_year": "2026/27",
+      "page_or_section": "Synthetic subjects, rules, code changes, and offerings",
+      "access_level": "synthetic_test_data",
+      "checked_at": "2026-11-08"
+    },
+    {
+      "source_id": "TEST_SOURCE_ARCHIVE",
+      "url_or_document": "synthetic-catalog-2025-26",
+      "document_title": "TEST DATA: Synthetic Archive",
+      "academic_year": "2025/26",
+      "page_or_section": "Historical code for Subject A",
+      "access_level": "synthetic_test_data",
+      "checked_at": "2026-11-08"
+    }
+  ],
+  "profile": {
+    "programme_id": "TEST_PROGRAMME",
+    "intake_year": "2025/26",
+    "target_term": "2026/27-S2",
+    "completed_subject_ids": ["SUBJECT_A", "SUBJECT_C"],
+    "selected_subject_ids": ["SUBJECT_X"],
+    "max_credits": 15,
+    "interests": ["synthetic_topic"],
+    "assessment_preferences": {
+      "prefer_project_based": true,
+      "avoid_final_exam": false
+    }
+  },
+  "profile_change": {
+    "type": "remove_completed_subject",
+    "subject_id": "SUBJECT_C"
+  }
+}

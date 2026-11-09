@@ -19,11 +19,12 @@ from .resolver import resolve_in_repository
 YEAR_MENTION = re.compile(rf"(?<!\d){ACADEMIC_YEAR_PATTERN}(?!\d)")
 SEMESTER_MENTION = re.compile(
     r"\b(?:s(?:em(?:esters?)?)?\.?\s*"
-    r"(?P<numbers>[123]\b(?:(?:\s*,\s*(?:(?:and|or)\s+)?|\s+(?:and|or)\s+)[123]\b)*)"
-    r"|(?P<ordinal>first|second|third)\s+semester\b|summer(?:\s+term)?\b)",
+    r"(?P<numbers>[0-9]+\b(?:(?:\s*,\s*(?:(?:and|or)\s+)?|\s+(?:and|or)\s+|\s*&\s*)[0-9]+\b)*)"
+    r"|(?P<ordinal>first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|[0-9]+(?:st|nd|rd|th))"
+    r"\s+semester\b|summer(?:\s+term)?\b)",
     re.IGNORECASE,
 )
-ORDINAL_SEMESTERS = {"first": "S1", "second": "S2", "third": "S3"}
+ORDINAL_SEMESTERS = {"first": "S1", "1st": "S1", "second": "S2", "2nd": "S2", "third": "S3", "3rd": "S3"}
 COURSE_CODE = re.compile(r"(?<![a-z0-9])[a-z]{2,}[0-9][a-z0-9]{2,}(?![a-z0-9])")
 WORDS = re.compile(r"[^\W_]+(?:[-_][^\W_]+)*")
 TOPIC_WORDS = {
@@ -40,12 +41,13 @@ QUESTION_WORDS = set(
 
 
 def mentioned_semesters(question: str) -> list[str]:
+    """Return semester mentions, retaining unsupported values for validation."""
     semesters = []
     for mention in SEMESTER_MENTION.finditer(question):
         if numbers := mention["numbers"]:
-            semesters.extend(f"S{number}" for number in re.findall(r"[123]", numbers))
+            semesters.extend(f"S{number}" for number in re.findall(r"[0-9]+", numbers))
         elif ordinal := mention["ordinal"]:
-            semesters.append(ORDINAL_SEMESTERS[ordinal.casefold()])
+            semesters.append(ORDINAL_SEMESTERS.get(ordinal.casefold(), ordinal))
         else:
             semesters.append("S3")
     return list(dict.fromkeys(semesters))

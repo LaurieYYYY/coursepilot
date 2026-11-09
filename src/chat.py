@@ -13,7 +13,7 @@ from pydantic import Field, StringConstraints, ValidationError, field_validator
 from .models import ChatMessage, ChatResponse, ContractModel, Offering, OfferingStatus, StudentProfile
 from .repository import SubjectVersionNotFoundError, lookup_key, open_repository, validate_academic_year
 from .resolver import resolve_in_repository
-from .retrieval import mentioned_semesters
+from .retrieval import COURSE_CODE, WORDS, mentioned_semesters
 
 SEMESTER_NAMES = {"S1": "Semester 1", "S2": "Semester 2", "S3": "Summer Term"}
 YEAR_REQUEST = re.compile(r"\b([0-9]{4})\s*(?:[/–—-]|\bto\b)\s*([0-9]{4}|[0-9]{2})\b", re.IGNORECASE)
@@ -27,7 +27,8 @@ Return a JSON object with these keys:
   outside course lookup, credits, assessments, and published offering schedules.
 - subjects: up to 8 subject codes or title phrases, in the order requested.
   Copy the user's wording. Never correct codes, infer old-code mappings, or invent
-  subjects. Use an empty list if the subject is unclear.
+  subjects. Use earlier turns only when the current question omits the subject.
+  Use an empty list if the subject is unclear.
 - academic_year: a YYYY/YY string for a year requested in the current question,
   or null. Never carry over a year from an earlier turn.
 - semesters: a list of S1, S2, S3 for the terms requested in the current question.
@@ -98,6 +99,26 @@ def _explicit_year(message: str) -> str | None:
     return next(iter(years), None)
 
 
+def _subject_queries(
+    message: str, user_turns: list[str], routed_subjects: list[str], known_codes: set[str]
+) -> list[str]:
+    current = lookup_key(message)
+    codes = {
+        key: word for word in WORDS.findall(message)
+        if (key := word.casefold()) in known_codes or COURSE_CODE.fullmatch(key)
+    }
+    mentions = {
+        query: re.compile(rf"(?<!\w){re.escape(lookup_key(query))}(?!\w)")
+        for query in routed_subjects
+    }
+    current_subjects = {lookup_key(query): query for query, pattern in mentions.items() if pattern.search(current)}
+    if codes or current_subjects:
+        return list((codes | current_subjects).values())
+
+    previous = "\n".join(lookup_key(turn) for turn in user_turns)
+    return routed_subjects if all(pattern.search(previous) for pattern in mentions.values()) else []
+
+
 def _response(lines: list[SourcedLine], *, clarify: bool = False) -> ChatResponse:
     return ChatResponse(
         answer="\n\n".join(
@@ -146,6 +167,9 @@ def run_chat(message: str, profile: StudentProfile, history: list[ChatMessage]) 
         year = _explicit_year(message)
     except ValueError:
         return _response([("Please specify one academic year in YYYY/YY format.", [])], clarify=True)
+    requested = mentioned_semesters(YEAR_REQUEST.sub(" ", message))
+    if any(term not in SEMESTER_NAMES for term in requested):
+        return _response([("Did you mean Semester 1, Semester 2, or Summer Term?", [])], clarify=True)
 
     user_turns = [turn.content for turn in history if turn.role == "user"][-8:]
     messages = [
@@ -164,14 +188,6 @@ def run_chat(message: str, profile: StudentProfile, history: list[ChatMessage]) 
 
     if route.intent == "unsupported":
         return _response([("I can look up subjects, credits, assessment schemes, and offering schedules.", [])])
-    user_text = "\n".join(lookup_key(turn) for turn in [*user_turns, message])
-    if not route.subjects or any(
-        not re.search(rf"(?<!\w){re.escape(lookup_key(query))}(?!\w)", user_text)
-        for query in route.subjects
-    ):
-        return _response([("Which subject code or title did you mean?", [])], clarify=True)
-    if route.intent == "comparison" and len(route.subjects) < 2:
-        return _response([("Which two subjects would you like to compare?", [])], clarify=True)
 
     # A model can normalize an explicitly mentioned starting year, but cannot supply a default.
     if year is None and route.academic_year and re.search(rf"\b{route.academic_year[:4]}\b", message):
@@ -184,11 +200,16 @@ def run_chat(message: str, profile: StudentProfile, history: list[ChatMessage]) 
             return _response([("Please specify the academic year in YYYY/YY format.", [])], clarify=True)
         lines.append((f"I'm using {year}, the academic year of your profile's target term.", []))
 
-    requested = mentioned_semesters(message) or list(dict.fromkeys(route.semesters))
+    requested = requested or list(dict.fromkeys(route.semesters))
     clarify = False
     answered: set[str] = set()
     with open_repository() as repository:
-        for query in dict.fromkeys(route.subjects):
+        subjects = _subject_queries(message, user_turns, route.subjects, repository.known_code_keys())
+        if not subjects:
+            return _response([("Which subject code or title did you mean?", [])], clarify=True)
+        if route.intent == "comparison" and len(set(subjects)) < 2:
+            return _response([("Which two subjects would you like to compare?", [])], clarify=True)
+        for query in dict.fromkeys(subjects):
             try:
                 matches = resolve_in_repository(repository, query, year)
             except SubjectVersionNotFoundError as error:

@@ -136,6 +136,15 @@ def test_without_a_semester_uses_available_records(profile, llm):
     assert "Yes. TEST-X is listed for Semester 2" in result.answer
 
 
+@pytest.mark.parametrize("term", ["Semester 4", "Sem. 0", "S4", "fourth semester", "Semesters 1 and 4"])
+def test_invalid_semester_requires_clarification(profile, llm, term):
+    llm.route("offering", "TEST-A", semesters=[])
+    result = chat.run_chat(f"Is TEST-A offered in {term} in 2026/27?", profile, [])
+    assert result.needs_clarification
+    assert "Did you mean Semester 1, Semester 2, or Summer Term?" in result.answer
+    assert result.source_ids == []
+
+
 def test_lookup_by_title_uses_default_year_and_database_credits(profile, llm):
     llm.route("credits", "Synthetic Subject A", academic_year="2025/26")
     result = chat.run_chat("How many credits is Synthetic Subject A?", profile, [])
@@ -208,7 +217,7 @@ def test_ambiguous_title_lists_codes_and_asks_for_clarification(catalog, profile
 )
 def test_rejects_invalid_or_unmentioned_model_parameters(profile, llm, output):
     llm.output = output
-    result = chat.run_chat("Tell me about TEST-X.", profile, [])
+    result = chat.run_chat("Tell me about it.", profile, [])
     assert result.needs_clarification
     assert result.source_ids == []
 
@@ -225,6 +234,24 @@ def test_followup_uses_prior_user_turns_without_sending_profile_or_answers(profi
         "question": "How is it assessed?",
         "earlier_user_turns": [history[0].content],
     }
+
+
+def test_current_unknown_code_takes_priority_over_history(profile, llm):
+    llm.route("credits", "TEST-B")
+    history = [ChatMessage(role="user", content="How many credits is TEST-B?")]
+    result = chat.run_chat("How many credits is AMA9999?", profile, history)
+    assert "couldn't find any subject information for AMA9999" in result.answer
+    assert "TEST-B" not in result.answer
+    assert result.source_ids == []
+
+
+def test_current_old_code_takes_priority_over_history(profile, llm):
+    llm.route("credits", "TEST-B")
+    history = [ChatMessage(role="user", content="How many credits is TEST-B?")]
+    result = chat.run_chat("How many credits is test-old-a?", profile, history)
+    assert "TEST-OLD-A resolves to TEST-A" in result.answer
+    assert "TEST-B" not in result.answer
+    assert result.source_ids == [CATALOG, ARCHIVE]
 
 
 def test_cli_wires_env_configured_client_to_sqlite(profile, monkeypatch, capsys):

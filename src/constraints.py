@@ -29,7 +29,7 @@ from .repository import (
 
 def check_eligibility(subject_id: str, profile: StudentProfile) -> EligibilityReport:
     """Check a stable subject ID. Resolve display codes via src.resolver first."""
-    year = _target_year(profile)
+    year = target_academic_year(profile)
     completed = set(profile.completed_subject_ids)
     selected = set(profile.selected_subject_ids)
     with open_repository() as repository:
@@ -38,7 +38,7 @@ def check_eligibility(subject_id: str, profile: StudentProfile) -> EligibilityRe
 
 def infer_available_subjects(profile: StudentProfile) -> list[EligibilityReport]:
     """Batch-check unfinished, versioned subjects in stable subject-ID order."""
-    year = _target_year(profile)
+    year = target_academic_year(profile)
     completed = set(profile.completed_subject_ids)
     selected = set(profile.selected_subject_ids)
     with open_repository() as repository:
@@ -49,7 +49,7 @@ def infer_available_subjects(profile: StudentProfile) -> list[EligibilityReport]
         ]
 
 
-def _target_year(profile: StudentProfile) -> str:
+def target_academic_year(profile: StudentProfile) -> str:
     year, _, semester = profile.target_term.strip().rpartition("-")
     if semester not in {"S1", "S2", "S3"}:
         raise ValueError(f"invalid target_term {profile.target_term!r}; expected YYYY/YY-S1, -S2 or -S3")

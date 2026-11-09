@@ -97,6 +97,15 @@ class Repository:
             academic_year,
         )
 
+    def subject_labels(self, academic_year: str) -> dict[str, str]:
+        """Prefer the exact year's code and title, or the canonical subject name."""
+        labels = {subject.subject_id: subject.canonical_title for subject in self.subjects()}
+        labels.update({
+            version.subject_id: f"{version.code} — {version.title}"
+            for version in self.versions(academic_year)
+        })
+        return labels
+
     def get_subject(self, subject_id: str, academic_year: str) -> SubjectView:
         key = (subject_id, academic_year)
         versions = self._records(

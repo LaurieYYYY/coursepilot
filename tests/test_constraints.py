@@ -5,7 +5,8 @@ import pytest
 
 from scripts.import_sqlite import build_database
 from src.constraints import check_eligibility, infer_available_subjects
-from src.models import StudentProfile
+from src.graph import explain_prerequisites, get_prerequisite_graph
+from src.models import GraphView, StudentProfile
 from src.repository import open_repository
 from src.resolver import resolve_subject
 
@@ -96,6 +97,101 @@ def test_verified_empty_missing_and_unverified_rules(scenario):
         assert report.status == "unknown"
         assert report.reason_codes == [reason]
         assert all(step.result == "unknown" for step in report.proof_trace)
+
+
+@pytest.mark.parametrize(
+    "completed, prerequisite, eligibility",
+    [
+        (["SUBJECT_A", "SUBJECT_C"], "satisfied", "eligible"),
+        (["SUBJECT_B", "SUBJECT_C"], "satisfied", "eligible"),
+        (["SUBJECT_A"], "missing", "ineligible"),
+    ],
+)
+def test_graph_projects_the_prerequisite_proof(scenario, completed, prerequisite, eligibility):
+    profile = build(scenario).model_copy(update={"completed_subject_ids": completed})
+    graph, report = explain_prerequisites(TARGET, profile)
+    assert graph == get_prerequisite_graph(TARGET, profile)
+    assert report == check_eligibility(TARGET, profile)
+    assert report.status == eligibility
+    assert graph.academic_year == "2026/27"
+    assert graph.source_ids == report.source_ids
+    assert GraphView.model_validate_json(graph.model_dump_json()) == graph
+
+    steps = {step.rule_or_node_id: step for step in report.proof_trace}
+    nodes = {node.id: node for node in graph.nodes}
+    assert len(nodes) == len(graph.nodes) == 6
+    assert nodes.keys() == graph.node_statuses.keys()
+    assert {(edge.source, edge.target) for edge in graph.edges} == {
+        (node_id, child) for node_id in nodes for child in steps[node_id].inputs
+    }
+    assert all(edge.source in nodes and edge.target in nodes for edge in graph.edges)
+    assert {node.label for node in nodes.values() if node.id in graph.operator_nodes} == {"AND", "OR"}
+    for node_id, node in nodes.items():
+        step = steps[node_id]
+        assert node.source_ids == step.source_ids
+        expected = step.result
+        if step.operation == "course" and node.subject_id in completed:
+            expected = "completed"
+        assert graph.node_statuses[node_id] == expected
+    assert graph.node_statuses[graph.nodes[0].id] == prerequisite
+    assert graph.nodes[0].label == "TEST-X — Synthetic Target X"
+    alternative, = (node for node, operator in graph.operator_nodes.items() if operator == "any")
+    assert graph.node_statuses[alternative] == "satisfied"
+    required, = (node for node in nodes.values() if node.subject_id == "SUBJECT_C")
+    assert graph.node_statuses[required.id] == ("completed" if "SUBJECT_C" in completed else "missing")
+
+
+def test_graph_distinguishes_unknown_and_verified_empty_rules(scenario):
+    profile = build(scenario)
+    missing, report = explain_prerequisites("SUBJECT_C", profile)
+    assert report.reason_codes == ["subject_rule_missing"]
+    assert report.status == "unknown"
+    assert list(missing.node_statuses.values()) == ["unknown"]
+    assert missing.edges == []
+    assert missing.nodes[0].label == "TEST-C — Synthetic Subject C"
+
+    empty, report = explain_prerequisites("SUBJECT_A", profile)
+    assert report.status == "eligible"
+    assert list(empty.node_statuses.values()) == ["satisfied", "satisfied"]
+    assert empty.nodes[1].label == "AND (no conditions)"
+
+
+def test_graph_labels_reference_only_subject_and_separates_overall_status(scenario):
+    payload, _, _ = scenario
+    payload["subject_versions"] = [
+        version for version in payload["subject_versions"] if version["subject_id"] != "SUBJECT_C"
+    ]
+    target_rule(scenario)["corequisite_expr"] = None
+    graph, report = explain_prerequisites(TARGET, build(scenario))
+    referenced, = (node for node in graph.nodes if node.subject_id == "SUBJECT_C")
+    assert referenced.label == "Synthetic Subject C"
+    assert graph.node_statuses[referenced.id] == "completed"
+    assert graph.node_statuses[graph.nodes[0].id] == "satisfied"
+    assert report.status == "unknown"
+    assert report.reason_codes == ["corequisite_unrecorded"]
+
+
+def test_streamlit_profile_keeps_completed_and_planned_subjects_separate(scenario):
+    from streamlit.testing.v1 import AppTest
+
+    profile = build(scenario).model_copy(update={
+        "completed_subject_ids": [], "selected_subject_ids": ["SUBJECT_C"],
+    })
+    app = AppTest.from_file(str(FIXTURE_PATH.parents[2] / "app.py"))
+    app.session_state["profile"] = profile
+    app.run()
+    app.selectbox(key="target_subject_id").select(TARGET).run()
+    completed = app.multiselect(key="completed_subject_input")
+    completed.select("SUBJECT_A").run()
+    assert not app.exception
+    assert "Overall eligibility** · Ineligible" in app.markdown[0].value
+    app.multiselect(key="completed_subject_input").select("SUBJECT_C").run()
+    assert not app.exception
+    assert "Overall eligibility** · Eligible" in app.markdown[0].value
+    app.selectbox(key="target_subject_id").select("SUBJECT_A").run()
+    assert app.session_state["target_subject_id"] == "SUBJECT_A"
+    assert app.session_state["profile"].completed_subject_ids == ["SUBJECT_A", "SUBJECT_C"]
+    assert app.session_state["profile"].selected_subject_ids == ["SUBJECT_C"]
 
 
 def test_unverified_expression_cannot_prove_a_violation(scenario):

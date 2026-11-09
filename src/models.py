@@ -214,6 +214,7 @@ class GraphNode(ContractModel):
     id: str
     label: str
     subject_id: SubjectID | None = None
+    source_ids: list[str] = Field(default_factory=list)
 
 
 class GraphEdge(ContractModel):

@@ -76,3 +76,23 @@ python -m scripts.chat --target-term 2026/27-S2 'How many credits is TEST-OLD-A?
 Python 调用入口为 `src.chat.run_chat(message, profile, history)`。模型只接收当前问题和最多八条先前的用户消息，用于提取意图与参数。SQLite 决定学分、考核与开课结论。回答中的方括号标注对应 `ChatResponse.source_ids`，可用 `Repository.get_source_ref` 回查。
 
 `python -m pytest -q` 使用合成库、假客户端和模拟 HTTP 响应，运行测试无需 API 凭证。
+
+## 本地先修图
+
+在项目根目录安装依赖后，任选一个库启动页面。
+
+```sh
+python -m scripts.import_sqlite --synthetic
+STUDYMATE_DB_PATH=data/generated/studymate.synthetic.sqlite3 python -m streamlit run app.py
+```
+
+在浏览器选择 `TEST-X`。分别选中 `TEST-A` 和 `TEST-C`，或 `TEST-B` 和 `TEST-C`，可看到 AND、OR 与整体资格满足。只选 `TEST-A` 时，图和摘要会显示 `TEST-C` 未满足。
+
+用本地复核草稿可运行真实科目演示。
+
+```sh
+python -m scripts.import_sqlite --review
+STUDYMATE_DB_PATH=data/generated/studymate.review.sqlite3 python -m streamlit run app.py
+```
+
+选择 `AMA3602`，在侧栏选中 `AMA1120` 和 `DSAI1102`。两组先修均满足，整体资格仍因 Co-requisite 未核验而未知。移除 `DSAI1102` 后，统计组未满足，整体资格变为 Ineligible。切换目标课会保留会话中已填写的已修科目。

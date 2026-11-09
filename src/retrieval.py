@@ -5,10 +5,11 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 
-from .models import EvidenceBundle, EvidenceSnippet
+from .models import EvidenceBundle, EvidenceSnippet, OfferingStatus
 from .repository import (
     ACADEMIC_YEAR_PATTERN,
     Repository,
+    SubjectVersionNotFoundError,
     lookup_key,
     open_repository,
     validate_academic_year,
@@ -16,6 +17,8 @@ from .repository import (
 from .resolver import resolve_in_repository
 
 YEAR_MENTION = re.compile(rf"(?<!\d){ACADEMIC_YEAR_PATTERN}(?!\d)")
+SEMESTER_MENTION = re.compile(r"\b(?:s(?:em(?:ester)?\.?\s*)?([123])|summer(?:\s+term)?)\b")
+COURSE_CODE = re.compile(r"(?<![a-z0-9])[a-z]{2,}[0-9][a-z0-9]{2,}(?![a-z0-9])")
 WORDS = re.compile(r"[^\W_]+(?:[-_][^\W_]+)*")
 TOPIC_WORDS = {
     "subject": {"credit", "credits", "department", "title"},
@@ -23,7 +26,7 @@ TOPIC_WORDS = {
     "prerequisite": {"prerequisite", "prerequisites"},
     "exclusion": {"exclusion", "exclusions"},
     "corequisite": {"corequisite", "corequisites", "co-requisite", "co-requisites"},
-    "offering": {"offering", "offerings", "offered", "semester"},
+    "offering": {"availability", "available", "offering", "offerings", "offered", "semester"},
 }
 QUESTION_WORDS = set(
     "a an and are can course do does for how i in is of or please tell me the to what when which with".split()
@@ -31,7 +34,7 @@ QUESTION_WORDS = set(
 
 
 def subject_evidence(
-    repository: Repository, subject_id: str, year: str
+    repository: Repository, subject_id: str, year: str, semesters: set[str]
 ) -> Iterator[tuple[str, EvidenceSnippet]]:
     view = repository.get_subject(subject_id, year)
     version = view.version
@@ -59,7 +62,11 @@ def subject_evidence(
                 text=f"{label}: {kind} — {value}.", source_ids=view.rules.source_ids
             )
     for offering in repository.offerings(subject_id, year):
+        if semesters and offering.semester not in semesters:
+            continue
         verification = "verified" if offering.verified else "unverified"
+        if offering.status == OfferingStatus.OFFERED:
+            verification += "; schedule subject to change"
         yield "offering", EvidenceSnippet(
             text=f"{label}: {offering.semester} offering listing — {offering.status.value} ({verification}).",
             source_ids=offering.source_ids,
@@ -72,20 +79,31 @@ def search_knowledge(question: str, subject_ids: list[str] | None) -> EvidenceBu
         raise ValueError("question must specify exactly one academic year in YYYY/YY format")
     year = validate_academic_year(years.pop())
     query = lookup_key(YEAR_MENTION.sub(" ", question))
-    words = set(WORDS.findall(query))
+    semesters = {f"S{number or '3'}" for number in SEMESTER_MENTION.findall(query)}
+    words = set(WORDS.findall(SEMESTER_MENTION.sub(" ", query)))
     topics = {kind for kind, keywords in TOPIC_WORDS.items() if words & keywords}
+    if semesters and not topics:
+        topics.add("offering")
     terms = words - QUESTION_WORDS
+    if "offering" in topics:
+        terms.add("offering")
 
     with open_repository() as repository:
         focused_ids = None if subject_ids is None else dict.fromkeys(subject_ids)
-        if focused_ids is None:
-            codes = words & repository.known_code_keys()
-            if codes:
-                focused_ids = dict.fromkeys(
-                    match.subject_id
-                    for code in sorted(codes)
-                    for match in resolve_in_repository(repository, code, year)
-                )
+        codes = set(COURSE_CODE.findall(query)) | (words & repository.known_code_keys())
+        if codes:
+            matched_ids: dict[str, None] = {}
+            for code in sorted(codes):
+                try:
+                    matches = resolve_in_repository(repository, code, year)
+                except SubjectVersionNotFoundError:
+                    continue
+                for match in matches:
+                    if match.match_type in {"code", "previous_code"}:
+                        matched_ids[match.subject_id] = None
+            focused_ids = matched_ids if focused_ids is None else {
+                subject_id: None for subject_id in focused_ids if subject_id in matched_ids
+            }
         if focused_ids is None:
             title_ids = {
                 version.subject_id
@@ -101,7 +119,7 @@ def search_knowledge(question: str, subject_ids: list[str] | None) -> EvidenceBu
         ]
         snippets = []
         for subject_id in ids:
-            for kind, snippet in subject_evidence(repository, subject_id, year):
+            for kind, snippet in subject_evidence(repository, subject_id, year, semesters):
                 if topics and kind not in topics:
                     continue
                 if focused_ids is not None or terms.intersection(WORDS.findall(lookup_key(snippet.text))):

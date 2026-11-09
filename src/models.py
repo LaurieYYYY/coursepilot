@@ -121,7 +121,7 @@ class Assessment(ContractModel):
 class Offering(ContractModel):
     subject_id: SubjectID
     academic_year: AcademicYear
-    semester: str
+    semester: Literal["S1", "S2", "S3"]
     status: OfferingStatus
     source_ids: list[str]
     verified: bool

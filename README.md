@@ -55,3 +55,5 @@ PY
 `resolve_subject` 依序查当年课号、已生效且核验过的 `previous_code`、课名。返回值为候选列表。多个同名候选或多个适用的改码目标会标记 `is_ambiguous`。无匹配时返回空列表。查到身份但所有候选都缺少目标学年记录时抛出 `SubjectVersionNotFoundError`。`get_subject` 对已知身份的缺年也抛出该异常，对未知 ID 抛出 `KeyError`。
 
 `search_knowledge(question, subject_ids)` 要求问题包含一个明确学年。传入稳定科目 ID 可限定检索范围，传 `None` 则按问题中的课号、课名和关键词检索。证据逐条注明学年与来源 ID。考核记录缺失时，`SubjectView.assessment` 为 `None`，考核检索返回空证据。规则中的 `null` 表示未知，已核验的 `{"all":[]}` 表示明确无该限制。
+
+开课检索识别 `S1`、`Sem 1`、`Semester 1`、`Summer Term` 等学期写法。指定学期时只返回该学期的开课证据。目标学期无记录时，调用方可将空的开课证据显示为 `unknown`。未指定学期时，每条已有开课记录都保留学期标签。问题中的课号均无匹配时返回空证据。

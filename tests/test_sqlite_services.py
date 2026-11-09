@@ -122,6 +122,7 @@ def test_alias_ambiguity_survives_an_unavailable_candidate(database, payload):
         ("subject_versions", 1, {"code": " test-b "}, "UNIQUE constraint failed"),
         ("assessments", 0, {"academic_year": ARCHIVE_YEAR}, "FOREIGN KEY constraint failed"),
         ("subject_aliases", 0, {"to_subject_id": "MISSING"}, "FOREIGN KEY constraint failed"),
+        ("offerings", 0, {"semester": "Semester 2"}, "semester"),
         ("subject_rules", 2, {"prerequisite_expr": {"all": [{"any": [{"course": "MISSING"}]}]}},
          "unknown rule subject IDs"),
     ],
@@ -182,6 +183,50 @@ def test_retrieval_has_explicit_year_and_preserves_rule_unknowns(database):
     for question in ["Credits?", f"Compare credits for {ARCHIVE_YEAR} and {CATALOG_YEAR}"]:
         with pytest.raises(ValueError, match="exactly one academic year"):
             search_knowledge(question, None)
+
+
+def test_missing_semester_returns_no_offering_evidence(database):
+    assert search_knowledge(f"Is TEST-X offered in {CATALOG_YEAR} Sem 1?", None).snippets == []
+    snippet, = search_knowledge(f"Is TEST-X offered in {CATALOG_YEAR} S2?", None).snippets
+    assert "S2 offering listing" in snippet.text
+    assert snippet.source_ids == ["TEST_SOURCE_CATALOG"]
+
+
+@pytest.mark.parametrize(
+    "term, semester",
+    [
+        ("S1", "S1"), ("Sem 1", "S1"), ("Semester 1", "S1"),
+        ("Sem. 2", "S2"), ("Semester 2", "S2"), ("Summer Term", "S3"),
+    ],
+)
+def test_retrieval_filters_multiple_offerings_by_semester(database, payload, term, semester):
+    s2, = payload["offerings"]
+    payload["offerings"].extend({**s2, "semester": value} for value in ("S1", "S3"))
+    rebuild(database, payload)
+
+    snippet, = search_knowledge(f"TEST-X in {CATALOG_YEAR} {term}?", None).snippets
+    assert f"{semester} offering listing" in snippet.text
+    assert snippet.source_ids == s2["source_ids"]
+
+
+def test_unqualified_offering_search_keeps_each_semester_label(database, payload):
+    s2, = payload["offerings"]
+    payload["offerings"].append({**s2, "semester": "S1"})
+    rebuild(database, payload)
+
+    first, second = search_knowledge(f"Offerings for TEST-X in {CATALOG_YEAR}?", None).snippets
+    assert "S1 offering listing" in first.text
+    assert "S2 offering listing" in second.text
+    assert first.source_ids == second.source_ids == s2["source_ids"]
+
+
+@pytest.mark.parametrize("subject_ids", [None, ["SUBJECT_X"]])
+def test_unknown_code_does_not_fall_back_to_other_subjects(database, subject_ids):
+    assert search_knowledge(f"Credits for AMA9999 in {CATALOG_YEAR}?", subject_ids).snippets == []
+
+
+def test_code_with_no_version_returns_no_evidence(database):
+    assert search_knowledge(f"Credits for TEST-X in {ARCHIVE_YEAR}?", None).snippets == []
 
 
 def test_public_import_uses_only_public_collection_files(tmp_path, monkeypatch, payload):

@@ -85,7 +85,7 @@ All module boundaries use validated **Pydantic** models. Store authoritative cou
 | `SubjectAlias` | `from_code`, `to_subject_id`, `relation_type`, `effective_year`, `source_ids`, `verified` | `previous_code`, `official_equivalence`, and `prerequisite_alternative` must **not** be merged |
 | `SubjectRule` | `subject_id`, `academic_year`, `prerequisite_expr`, `exclusion_expr`, `corequisite_expr`, `source_ids`, `verified` | `null` = missing/unverified, **not** no restriction |
 | `Assessment` | `subject_id`, `academic_year`, `components: [{type, weight_pct}]`, `source_ids` | Check totals and component semantics |
-| `Offering` | `subject_id`, `academic_year`, `semester`, `status`, `source_ids`, `verified` | `offered` is a listing, **not** open seat confirmation |
+| `Offering` | `subject_id`, `academic_year`, `semester`, `status`, `source_ids`, `verified` | One record per subject, academic year and semester. `S1` and `S2` denote Semesters 1 and 2, and `S3` denotes Summer Term. `offered` records a tentative official listing, while `not_offered` requires explicit negative evidence. A blank cell, unlisted semester or missing record means `unknown`. Confirm registration and seats through PolyU's registration system. |
 | `ProgrammeRule` | `programme_id`, `intake_year`, `requirements`, `source_ids`, `verified` | Apply only to matching programme/cohort |
 | `SourceRef` | `source_id`, `url_or_document`, `document_title`, `academic_year`, `page_or_section`, `access_level`, `checked_at` | Retain evidence & permission classification |
 

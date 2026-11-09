@@ -56,4 +56,23 @@ PY
 
 `search_knowledge(question, subject_ids)` 要求问题包含一个明确学年。传入稳定科目 ID 可限定检索范围，传 `None` 则按问题中的课号、课名和关键词检索。证据逐条注明学年与来源 ID。考核记录缺失时，`SubjectView.assessment` 为 `None`，考核检索返回空证据。规则中的 `null` 表示未知，已核验的 `{"all":[]}` 表示明确无该限制。
 
-开课检索识别 `S1`、`Sem 1`、`Semester 1`、`Summer Term` 等学期写法。指定学期时只返回该学期的开课证据。目标学期无记录时，调用方可将空的开课证据显示为 `unknown`。未指定学期时，每条已有开课记录都保留学期标签。问题中的课号均无匹配时返回空证据。
+开课检索识别 `S1`、`Sem 1`、`Semester 1`、`first semester`、`Semesters 1 and 2`、`Summer Term` 等学期写法。指定学期时只返回所问学期的开课证据。目标学期无记录时，调用方可将空的开课证据显示为 `unknown`。未指定学期时，每条已有开课记录都保留学期标签。问题中的课号均无匹配时返回空证据。
+
+## 本地英文 Chatbot
+
+在项目根目录构建合成库，并设置支持 JSON object 响应模式的 Chat Completions 接口。将示例 URL 和模型名换成实际服务的配置。服务要求认证时，通过环境变量 `STUDYMATE_LLM_API_KEY` 提供 Bearer token。
+
+```sh
+python -m scripts.import_sqlite --synthetic
+export STUDYMATE_DB_PATH=data/generated/studymate.synthetic.sqlite3
+export STUDYMATE_LLM_URL=http://localhost:8000/v1/chat/completions
+export STUDYMATE_LLM_MODEL=your-model
+python -m scripts.chat 'Is TEST-X offered in the first semester in 2026/27?'
+python -m scripts.chat --target-term 2026/27-S2 'How many credits is TEST-OLD-A?'
+```
+
+命令每次处理一条问题。`--target-term` 默认为 `2026/27-S2`，问题省略学年时使用该选项的学年。也可把 `STUDYMATE_DB_PATH` 指向本地复核库，或取消设置该变量以使用正式库。正式库仍按人工审核流程构建。
+
+Python 调用入口为 `src.chat.run_chat(message, profile, history)`。模型只接收当前问题和最多八条先前的用户消息，用于提取意图与参数。SQLite 决定学分、考核与开课结论。回答中的方括号标注对应 `ChatResponse.source_ids`，可用 `Repository.get_source_ref` 回查。
+
+`python -m pytest -q` 使用合成库、假客户端和模拟 HTTP 响应，运行测试无需 API 凭证。

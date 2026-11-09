@@ -195,7 +195,7 @@ def test_missing_semester_returns_no_offering_evidence(database):
 @pytest.mark.parametrize(
     "term, semester",
     [
-        ("S1", "S1"), ("Sem 1", "S1"), ("Semester 1", "S1"),
+        ("S1", "S1"), ("Sem 1", "S1"), ("Semester 1", "S1"), ("first semester", "S1"),
         ("Sem. 2", "S2"), ("Semester 2", "S2"), ("Summer Term", "S3"),
     ],
 )
@@ -218,6 +218,16 @@ def test_unqualified_offering_search_keeps_each_semester_label(database, payload
     assert "S1 offering listing" in first.text
     assert "S2 offering listing" in second.text
     assert first.source_ids == second.source_ids == s2["source_ids"]
+
+
+def test_retrieval_keeps_only_the_two_requested_semesters(database, payload):
+    s2, = payload["offerings"]
+    payload["offerings"].extend({**s2, "semester": value} for value in ("S1", "S3"))
+    rebuild(database, payload)
+
+    first, second = search_knowledge(f"TEST-X in Semesters 1 and 2 in {CATALOG_YEAR}?", None).snippets
+    assert "S1 offering listing" in first.text
+    assert "S2 offering listing" in second.text
 
 
 @pytest.mark.parametrize("subject_ids", [None, ["SUBJECT_X"]])

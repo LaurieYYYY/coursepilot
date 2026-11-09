@@ -17,7 +17,13 @@ from .repository import (
 from .resolver import resolve_in_repository
 
 YEAR_MENTION = re.compile(rf"(?<!\d){ACADEMIC_YEAR_PATTERN}(?!\d)")
-SEMESTER_MENTION = re.compile(r"\b(?:s(?:em(?:ester)?\.?\s*)?([123])|summer(?:\s+term)?)\b")
+SEMESTER_MENTION = re.compile(
+    r"\b(?:s(?:em(?:esters?)?)?\.?\s*"
+    r"(?P<numbers>[123]\b(?:(?:\s*,\s*(?:(?:and|or)\s+)?|\s+(?:and|or)\s+)[123]\b)*)"
+    r"|(?P<ordinal>first|second|third)\s+semester\b|summer(?:\s+term)?\b)",
+    re.IGNORECASE,
+)
+ORDINAL_SEMESTERS = {"first": "S1", "second": "S2", "third": "S3"}
 COURSE_CODE = re.compile(r"(?<![a-z0-9])[a-z]{2,}[0-9][a-z0-9]{2,}(?![a-z0-9])")
 WORDS = re.compile(r"[^\W_]+(?:[-_][^\W_]+)*")
 TOPIC_WORDS = {
@@ -31,6 +37,18 @@ TOPIC_WORDS = {
 QUESTION_WORDS = set(
     "a an and are can course do does for how i in is of or please tell me the to what when which with".split()
 )
+
+
+def mentioned_semesters(question: str) -> list[str]:
+    semesters = []
+    for mention in SEMESTER_MENTION.finditer(question):
+        if numbers := mention["numbers"]:
+            semesters.extend(f"S{number}" for number in re.findall(r"[123]", numbers))
+        elif ordinal := mention["ordinal"]:
+            semesters.append(ORDINAL_SEMESTERS[ordinal.casefold()])
+        else:
+            semesters.append("S3")
+    return list(dict.fromkeys(semesters))
 
 
 def subject_evidence(
@@ -79,7 +97,7 @@ def search_knowledge(question: str, subject_ids: list[str] | None) -> EvidenceBu
         raise ValueError("question must specify exactly one academic year in YYYY/YY format")
     year = validate_academic_year(years.pop())
     query = lookup_key(YEAR_MENTION.sub(" ", question))
-    semesters = {f"S{number or '3'}" for number in SEMESTER_MENTION.findall(query)}
+    semesters = set(mentioned_semesters(query))
     words = set(WORDS.findall(SEMESTER_MENTION.sub(" ", query)))
     topics = {kind for kind, keywords in TOPIC_WORDS.items() if words & keywords}
     if semesters and not topics:

@@ -14,6 +14,7 @@ from tempfile import NamedTemporaryFile
 from src.models import (
     AllExpr,
     Assessment,
+    AnyExpr,
     ContractModel,
     CourseExpr,
     Offering,
@@ -22,9 +23,11 @@ from src.models import (
     SourceRef,
     Subject,
     SubjectAlias,
+    SubjectContent,
     SubjectRule,
     SubjectVersion,
     SyntheticFixture,
+    UnverifiedConditionExpr,
 )
 from src.repository import DEFAULT_DB_PATH, PROJECT_ROOT, lookup_key, validate_academic_year
 
@@ -40,6 +43,11 @@ CREATE TABLE subject_versions (
     PRIMARY KEY (subject_id, academic_year), UNIQUE (academic_year, code_key)
 );
 CREATE INDEX versions_by_code ON subject_versions (code_key);
+CREATE TABLE subject_contents (
+    subject_id TEXT, academic_year TEXT, record TEXT NOT NULL,
+    PRIMARY KEY (subject_id, academic_year),
+    FOREIGN KEY (subject_id, academic_year) REFERENCES subject_versions
+);
 CREATE TABLE subject_aliases (
     from_code_key TEXT, to_subject_id TEXT REFERENCES subjects, relation_type TEXT,
     effective_year TEXT, verified INTEGER, record TEXT NOT NULL,
@@ -70,6 +78,7 @@ TABLE_KEYS = {
     "subjects": ("subject_id",),
     "source_refs": ("source_id",),
     "subject_versions": ("subject_id", "academic_year", "code_key"),
+    "subject_contents": ("subject_id", "academic_year"),
     "subject_aliases": ("from_code_key", "to_subject_id", "relation_type", "effective_year", "verified"),
     "subject_rules": ("subject_id", "academic_year"),
     "assessments": ("subject_id", "academic_year"),
@@ -82,6 +91,7 @@ class AcademicRecords(ContractModel):
     subjects: list[Subject] = []
     source_refs: list[SourceRef] = []
     subject_versions: list[SubjectVersion] = []
+    subject_contents: list[SubjectContent] = []
     subject_aliases: list[SubjectAlias] = []
     subject_rules: list[SubjectRule] = []
     assessments: list[Assessment] = []
@@ -109,13 +119,13 @@ def load_records(path: Path, allow_synthetic: bool) -> AcademicRecords:
         raise ValueError(f"{path}: {error}") from error
 
 
-def rule_subject_ids(expression: RuleExpr | None) -> Iterator[str]:
-    if isinstance(expression, CourseExpr):
-        yield expression.course
-    elif expression is not None:
+def rule_leaves(expression: RuleExpr | None) -> Iterator[CourseExpr | UnverifiedConditionExpr]:
+    if isinstance(expression, (CourseExpr, UnverifiedConditionExpr)):
+        yield expression
+    elif isinstance(expression, (AllExpr, AnyExpr)):
         children = expression.all if isinstance(expression, AllExpr) else expression.any
         for child in children:
-            yield from rule_subject_ids(child)
+            yield from rule_leaves(child)
 
 
 def insert_records(connection: sqlite3.Connection, batches: list[AcademicRecords]) -> int:
@@ -144,9 +154,15 @@ def insert_records(connection: sqlite3.Connection, batches: list[AcademicRecords
                         for expression in (
                             record.prerequisite_expr, record.exclusion_expr, record.corequisite_expr
                         ):
-                            unknown = set(rule_subject_ids(expression)) - subjects
+                            leaves = list(rule_leaves(expression))
+                            unknown = {leaf.course for leaf in leaves if isinstance(leaf, CourseExpr)} - subjects
                             if unknown:
                                 raise ValueError(f"unknown rule subject IDs: {sorted(unknown)}")
+                            for leaf in leaves:
+                                if isinstance(leaf, UnverifiedConditionExpr):
+                                    validate_sources(leaf.source_ids, sources)
+                                    if not set(leaf.source_ids) <= set(record.source_ids):
+                                        raise ValueError("condition source_ids must also appear in the rule source_ids")
                     connection.execute(sql, (*keys, record.model_dump_json()))
                 except (ValueError, sqlite3.IntegrityError) as error:
                     raise ValueError(f"{table} {keys}: {error}") from error

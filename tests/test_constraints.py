@@ -100,6 +100,32 @@ def test_verified_empty_missing_and_unverified_rules(scenario):
 
 
 @pytest.mark.parametrize(
+    ("completed", "expected"),
+    [(["SUBJECT_A", "SUBJECT_C"], "satisfied"), (["SUBJECT_A"], "unknown"), ([], "missing")],
+)
+def test_unverified_condition_is_a_sourced_leaf_with_tri_state_gates(scenario, completed, expected):
+    rule = target_rule(scenario)
+    rule["prerequisite_expr"] = {"all": [
+        {"course": "SUBJECT_A"},
+        {"any": [
+            {"course": "SUBJECT_C"},
+            {"unverified_condition": "or equivalent", "source_ids": ["TEST_SOURCE_ARCHIVE"]},
+        ]},
+    ]}
+    rule["source_ids"].append("TEST_SOURCE_ARCHIVE")
+    profile = build(scenario).model_copy(update={"completed_subject_ids": completed})
+
+    graph, report = explain_prerequisites(TARGET, profile)
+
+    leaf, = [node for node in graph.nodes if node.label == "or equivalent"]
+    assert graph.node_statuses[leaf.id] == "unknown"
+    assert leaf.id not in graph.operator_nodes
+    assert leaf.source_ids == ["TEST_SOURCE_ARCHIVE"]
+    assert graph.node_statuses[graph.nodes[0].id] == expected
+    assert ("prerequisite_condition_unverified" in report.reason_codes) == (expected == "unknown")
+
+
+@pytest.mark.parametrize(
     "completed, prerequisite, eligibility",
     [
         (["SUBJECT_A", "SUBJECT_C"], "satisfied", "eligible"),

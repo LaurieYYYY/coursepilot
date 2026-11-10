@@ -17,7 +17,7 @@ python -m scripts.import_sqlite
 
 正式构建读取 `data/public/` 第一层的 `*.json`，输出 `data/generated/studymate.sqlite3`。每个 JSON 顶层使用实体集合名，例如 `subjects`、`subject_versions` 和 `source_refs`。可拆成多个文件，所有主键和引用在整批数据内校验。版本、改码和 intake 学年使用 `YYYY/YY`。来源记录的适用学年可以是 `unknown`。
 
-可单独构建合成数据库或本地复核数据库。复核模式读取 #2 的 `data/private/review/demo_subjects.draft.json`，保留原草稿的审核状态和字段缺口。
+可单独构建合成数据库或本地复核数据库。复核模式读取 `data/private/review/demo_subjects.draft.json`。同目录的 `demo_subjects.review.md` 记录逐份 SDF 的学年依据、字段位置和待签核项。
 
 ```sh
 python -m scripts.import_sqlite --synthetic  # data/generated/studymate.synthetic.sqlite3
@@ -42,6 +42,7 @@ for code, year in [('AMA1611', '2024/25'), ('AMA1611', '2026/27'),
         for result in resolve_subject(code, year):
             print(result.model_dump_json())
             print('Assessment:', get_subject(result.subject_id, year).assessment)
+            print('Syllabus:', get_subject(result.subject_id, year).content)
             with open_repository() as repository:
                 for source_id in result.source_ids:
                     print(repository.get_source_ref(source_id).model_dump_json())
@@ -55,6 +56,8 @@ PY
 `resolve_subject` 依序查当年课号、已生效且核验过的 `previous_code`、课名。返回值为候选列表。多个同名候选或多个适用的改码目标会标记 `is_ambiguous`。无匹配时返回空列表。查到身份但所有候选都缺少目标学年记录时抛出 `SubjectVersionNotFoundError`。`get_subject` 对已知身份的缺年也抛出该异常，对未知 ID 抛出 `KeyError`。
 
 `search_knowledge(question, subject_ids)` 要求问题包含一个明确学年。传入稳定科目 ID 可限定检索范围，传 `None` 则按问题中的课号、课名和关键词检索。证据逐条注明学年与来源 ID。考核记录缺失时，`SubjectView.assessment` 为 `None`，考核检索返回空证据。规则中的 `null` 表示未知，已核验的 `{"all":[]}` 表示明确无该限制。
+
+`SubjectView.content` 从 `subject_contents` 读取所查学年的英文摘要、主题标签和来源 ID。没有该学年大纲时返回 `None`。用 `search_knowledge('Syllabus for AMA1120 in 2026/27?', None)` 可查大纲证据。
 
 开课检索识别 `S1`、`Sem 1`、`Semester 1`、`first semester`、`Semesters 1 and 2`、`Summer Term` 等学期写法。指定学期时只返回所问学期的开课证据。目标学期无记录时，调用方可将空的开课证据显示为 `unknown`。未指定学期时，每条已有开课记录都保留学期标签。问题中的课号均无匹配时返回空证据。
 
@@ -96,3 +99,5 @@ STUDYMATE_DB_PATH=data/generated/studymate.review.sqlite3 python -m streamlit ru
 ```
 
 选择 `AMA3602`，在侧栏选中 `AMA1120` 和 `DSAI1102`。两组先修均满足，整体资格仍因 Co-requisite 未核验而未知。移除 `DSAI1102` 后，统计组未满足，整体资格变为 Ineligible。切换目标课会保留会话中已填写的已修科目。
+
+选择 `AMA3640`，勾选已修的 `AMA1120` 和 `AMA1602`，两组先修均显示 Satisfied，并修显示 Unknown。只保留 `AMA1120` 时，统计组中的 `or equivalent` 叶节点使该组保持 Unknown。勾选 `AMA364` 会触发 Exclusion。

@@ -21,6 +21,8 @@ from pydantic import (
 SubjectID = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 AcademicYear = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Credits = Annotated[float, Field(ge=0)]
+NonEmptyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+TopicTag = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$")]
 
 
 class ContractModel(BaseModel):
@@ -57,12 +59,20 @@ class CourseExpr(ContractModel):
     course: SubjectID
 
 
-RuleExpr: TypeAlias = AllExpr | AnyExpr | CourseExpr
+class UnverifiedConditionExpr(ContractModel):
+    """A documented condition whose interpretation or satisfaction is unknown."""
+
+    unverified_condition: NonEmptyText
+    source_ids: list[str] = Field(min_length=1)
+
+
+RuleExpr: TypeAlias = AllExpr | AnyExpr | CourseExpr | UnverifiedConditionExpr
 
 
 class Subject(ContractModel):
     subject_id: SubjectID
     canonical_title: str
+    reference_code: NonEmptyText | None = None
 
 
 class SubjectVersion(ContractModel):
@@ -74,6 +84,20 @@ class SubjectVersion(ContractModel):
     credits: Credits | None
     source_ids: list[str]
     verification_status: str
+
+
+class SubjectContent(ContractModel):
+    subject_id: SubjectID
+    academic_year: AcademicYear
+    summary_en: NonEmptyText
+    topic_tags: list[TopicTag] = Field(min_length=1)
+    source_ids: list[str] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def check_unique_tags(self) -> SubjectContent:
+        if len(set(self.topic_tags)) != len(self.topic_tags):
+            raise ValueError("duplicate topic_tags")
+        return self
 
 
 class SubjectAlias(ContractModel):
@@ -176,6 +200,7 @@ class SubjectView(ContractModel):
     assessment: Assessment | None
     rules: SubjectRule | None
     source_ids: list[str]
+    content: SubjectContent | None = None
 
 
 class EvidenceSnippet(ContractModel):
@@ -198,6 +223,7 @@ class ProofStep(ContractModel):
     result: ProofResult
     evidence_subject_ids: list[SubjectID]
     source_ids: list[str]
+    condition_text: str | None = None
 
 
 class EligibilityReport(ContractModel):
@@ -339,6 +365,7 @@ class SyntheticFixture(ContractModel):
     description: str
     subjects: list[Subject]
     subject_versions: list[SubjectVersion]
+    subject_contents: list[SubjectContent] = []
     subject_aliases: list[SubjectAlias]
     subject_rules: list[SubjectRule]
     assessments: list[Assessment]

@@ -18,6 +18,7 @@ from .models import (
     ProofStep,
     RuleExpr,
     StudentProfile,
+    UnverifiedConditionExpr,
 )
 from .repository import (
     Repository,
@@ -81,13 +82,19 @@ def _evaluate_expression(
 ) -> tuple[ProofStep, set[str]]:
     """Return a step and the matching or necessarily missing subject IDs."""
     inputs: list[str] = []
+    condition_text = None
+    result: ProofResult = "unknown"
     if isinstance(expression, CourseExpr):
         operation = "course"
         subjects = {expression.course}
         # A course leaf tests facts directly, even when course rules form a cycle.
-        result: ProofResult = "unknown"
         if facts is not None:
             result = "satisfied" if expression.course in facts else "missing"
+    elif isinstance(expression, UnverifiedConditionExpr):
+        operation = "unverified_condition"
+        condition_text = expression.unverified_condition
+        source_ids = expression.source_ids
+        subjects = set()
     else:
         if isinstance(expression, AllExpr):
             operation, children, combine = "all", expression.all, _all
@@ -110,7 +117,7 @@ def _evaluate_expression(
 
     step = ProofStep(
         rule_or_node_id=node_id, operation=operation, inputs=inputs, result=result,
-        evidence_subject_ids=sorted(subjects), source_ids=source_ids,
+        evidence_subject_ids=sorted(subjects), source_ids=source_ids, condition_text=condition_text,
     )
     trace.append(step)
     return step, subjects
@@ -179,6 +186,8 @@ def _check(
                 elif kind == "prerequisite" and result == "missing":
                     missing = evidence
                     reasons.append("prerequisite_missing")
+                elif kind == "prerequisite" and result == "unknown":
+                    reasons.append("prerequisite_condition_unverified")
                 elif kind == "corequisite" and result == "unknown":
                     reasons.append("corequisite_conditions_unsupported")
             elif kind in expressions:

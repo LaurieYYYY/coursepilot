@@ -52,6 +52,8 @@ def explain_prerequisites(
             label = labels.get(node_subject, node_subject)
             if status == "satisfied":
                 status = "completed"
+        elif step.operation == "unverified_condition":
+            label = step.condition_text or "Unverified condition"
         else:
             operator = "any" if step.operation == "any" else "all"
             operators[node_id] = operator

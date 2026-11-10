@@ -80,9 +80,9 @@ All module boundaries use validated **Pydantic** models. Store authoritative cou
 
 | Entity | Required content | Important constraint |
 |---|---|---|
-| `Subject` | `subject_id`, `canonical_title` | Internal ID stable across codes |
+| `Subject` | `subject_id`, `canonical_title`, optional `reference_code` | Internal ID stable across codes. A printed reference code can label a rule-only identity without establishing a version or alias. |
 | `SubjectVersion` | `subject_id`, `academic_year`, `code`, `title`, `offering_department`, `credits`, `source_ids`, `verification_status` | Distinct versions; no silent latest-version fallback |
-| `SubjectContent` (pending) | `subject_id`, `academic_year`, `summary_en`, `topic_tags`, `source_ids` | Optional record for an exact subject version. Derive the summary and tags from the official SDF's **Subject Synopsis / Indicative Syllabus** and cite the relevant pages. |
+| `SubjectContent` | `subject_id`, `academic_year`, `summary_en`, `topic_tags`, `source_ids` | Optional record for an exact subject version. Derive the summary and unique lowercase snake_case tags from the official SDF's **Subject Synopsis / Indicative Syllabus** and cite the relevant pages. |
 | `SubjectAlias` | `from_code`, `to_subject_id`, `relation_type`, `effective_year`, `source_ids`, `verified` | `previous_code`, `official_equivalence`, and `prerequisite_alternative` must **not** be merged |
 | `SubjectRule` | `subject_id`, `academic_year`, `prerequisite_expr`, `exclusion_expr`, `corequisite_expr`, `source_ids`, `verified` | `null` = missing/unverified, **not** no restriction |
 | `Assessment` | `subject_id`, `academic_year`, `components: [{type, weight_pct}]`, `source_ids` | Check totals and component semantics |
@@ -90,7 +90,7 @@ All module boundaries use validated **Pydantic** models. Store authoritative cou
 | `ProgrammeRule` | `programme_id`, `intake_year`, `requirements`, `source_ids`, `verified` | Apply only to matching programme/cohort |
 | `SourceRef` | `source_id`, `url_or_document`, `document_title`, `academic_year`, `page_or_section`, `access_level`, `checked_at` | Retain evidence & permission classification |
 
-**Pending data work:** The initial pilot JSON lacks syllabus summaries and topic tags. Start with the six pilot subjects. Extract a short English summary and a small set of normalized topic tags from each applicable SDF, verify them against the cited pages, and import approved `SubjectContent` records from JSON into SQLite before implementing interest-based ranking. Treat content as `unknown` when the SDF's applicability to the requested academic year is unverified.
+Import reviewed `subject_contents` JSON records into SQLite under the matching `(subject_id, academic_year)` version key. `SubjectView.content` is null when the requested year has no supported content, and exposes the content's source IDs when present.
 
 ### 3.1 Logical expression contract
 
@@ -105,7 +105,7 @@ Prerequisites are recursive, typed expressions with explicit `AND` / `OR` semant
 }
 ```
 
-`SUBJECT_A/B/C` are **synthetic internal IDs**, not PolyU facts. The rule syntax supports `all`, `any`, and `course`, with optional future typed operators if needed. **Verified empty requirements** are represented explicitly; missing requirements remain `null`. Unsupported expressions yield `unknown` rather than a guessed answer.
+`SUBJECT_A/B/C` are **synthetic internal IDs**, not PolyU facts. The rule syntax supports `all`, `any`, `course` and the leaf `{"unverified_condition":"or equivalent","source_ids":["SOURCE_ID"]}`. Cite the printed clause at the leaf and include its source IDs in the parent rule. The leaf evaluates to `unknown` and can appear independently in the proof and graph. A documented alternative satisfies its OR group even when another leaf is unknown. Use `{"all":[]}` for an explicit Nil covering the field. Missing fields and clauses whose structure cannot be encoded remain `null`.
 
 **Graph representation:** prerequisite semantics may include OR branches. Do **not** reduce an OR branch to multiple plain mandatory edges. Maintain an expression-tree / AND–OR graph (subject nodes + operator/gate nodes) and derive a visualization from that representation. Validate disconnected nodes, cycles, broken references and duplicate aliases.
 
@@ -156,10 +156,10 @@ run_chat(message: str, profile: StudentProfile, history: list[ChatMessage]) -> C
 | Model | Minimal fields |
 |---|---|
 | `ResolvedSubject` | `subject_id`, `matched_value`, `match_type`, `display_code`, `academic_year`, `is_ambiguous`, `source_ids` |
-| `SubjectView` | Versioned course details, assessments, structured rules, `source_ids`, explicit nulls |
+| `SubjectView` | Versioned course details, assessments, structured rules, syllabus content, `source_ids`, explicit nulls |
 | `EvidenceBundle` | Grounded snippets/facts with source IDs |
 | `EligibilityReport` | `subject_id`, `status: eligible/ineligible/unknown`, `reason_codes`, `missing_prerequisites`, `conflicts`, `proof_trace`, `source_ids` |
-| `ProofStep` | `rule_or_node_id`, `operation`, `inputs`, `result`, `evidence_subject_ids`, `source_ids` |
+| `ProofStep` | `rule_or_node_id`, `operation`, `inputs`, `result`, `evidence_subject_ids`, `source_ids`, optional `condition_text` |
 | `GraphView` | `nodes`, `edges`, `node_statuses`, `operator_nodes`, `legend`, `academic_year`, `source_ids` — serializable, UI-library independent |
 | `Recommendation` | `subject_id`, `code`, `eligibility`, `offering_status`, `score`, `score_breakdown`, `reasons`, `source_ids` |
 | `PlanReport` | `selected_subject_ids`, `total_credits`, `credit_cap`, `status`, `violations`, `warnings`, `per_subject_reports` |
@@ -191,7 +191,7 @@ run_chat(message: str, profile: StudentProfile, history: list[ChatMessage]) -> C
 **User value:** Ask “Can I take X?” or “What am I missing?” and visually inspect the reasoning. Also ask “Given my completed subjects, what prerequisites are satisfied?”
 
 **Implementation path:**
-1. Parse only **verified** prerequisite expressions, exclusions and co-requisites from structured records; support AND/OR branches and missing fields.
+1. Evaluate sourced prerequisite, exclusion and co-requisite expressions from verified rule records. Preserve unresolved conditions as sourced unknown leaves inside documented AND/OR branches.
 2. Implement goal-directed **backward evaluation** of a target course: recursively establish whether each required condition is proven from `completed_subject_ids`; produce a proof/missing-subgoal trace. Detect cycles and unsupported rules.
 3. Implement fact-driven **forward inference** over the finite course-rule base to identify subjects whose **prerequisite conditions** follow from verified completed-course facts; then independently check exclusions and other restrictions. Crucially, inferred eligibility for a **future** course must not be used as if that course were *completed now* to unlock additional courses in the same semester.
 4. Derive the graph from the exact AND/OR expression model; color subject and operator nodes by `satisfied`, `missing`, `unknown` (and `completed` where appropriate). Clicking a node may focus details; toggling completed courses re-runs inference and redraws the graph.

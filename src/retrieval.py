@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Iterator
 
-from .models import EvidenceBundle, EvidenceSnippet, OfferingStatus
+from .models import (
+    AllExpr, AnyExpr, CourseExpr, EvidenceBundle, EvidenceSnippet, OfferingStatus, RuleExpr,
+)
 from .repository import (
     ACADEMIC_YEAR_PATTERN,
     Repository,
@@ -30,6 +33,7 @@ WORDS = re.compile(r"[^\W_]+(?:[-_][^\W_]+)*")
 TOPIC_WORDS = {
     "subject": {"credit", "credits", "department", "title"},
     "assessment": {"assessment", "assessments", "exam", "examination", "weight", "weights"},
+    "content": {"summary", "syllabus", "synopsis", "topic", "topics"},
     "prerequisite": {"prerequisite", "prerequisites"},
     "exclusion": {"exclusion", "exclusions"},
     "corequisite": {"corequisite", "corequisites", "co-requisite", "co-requisites"},
@@ -53,8 +57,19 @@ def mentioned_semesters(question: str) -> list[str]:
     return list(dict.fromkeys(semesters))
 
 
+def display_rule(expression: RuleExpr, labels: dict[str, str]) -> dict:
+    if isinstance(expression, CourseExpr):
+        return {"course": labels.get(expression.course, expression.course)}
+    if isinstance(expression, AllExpr):
+        return {"all": [display_rule(child, labels) for child in expression.all]}
+    if isinstance(expression, AnyExpr):
+        return {"any": [display_rule(child, labels) for child in expression.any]}
+    return expression.model_dump()
+
+
 def subject_evidence(
-    repository: Repository, subject_id: str, year: str, semesters: set[str]
+    repository: Repository, subject_id: str, year: str, semesters: set[str],
+    labels: dict[str, str],
 ) -> Iterator[tuple[str, EvidenceSnippet]]:
     view = repository.get_subject(subject_id, year)
     version = view.version
@@ -72,12 +87,18 @@ def subject_evidence(
         yield "assessment", EvidenceSnippet(
             text=f"{label}: assessment — {components}.", source_ids=view.assessment.source_ids
         )
+    if view.content is not None:
+        tags = ", ".join(view.content.topic_tags)
+        yield "content", EvidenceSnippet(
+            text=f"{label}: {view.content.summary_en} Topics: {tags}.",
+            source_ids=view.content.source_ids,
+        )
     if view.rules is not None:
         for kind in ("prerequisite", "exclusion", "corequisite"):
             expression = getattr(view.rules, f"{kind}_expr")
             value = "unknown"
             if view.rules.verified and expression is not None:
-                value = expression.model_dump_json()
+                value = json.dumps(display_rule(expression, labels), ensure_ascii=False, separators=(",", ":"))
             yield kind, EvidenceSnippet(
                 text=f"{label}: {kind} — {value}.", source_ids=view.rules.source_ids
             )
@@ -138,8 +159,9 @@ def search_knowledge(question: str, subject_ids: list[str] | None) -> EvidenceBu
             version.subject_id for version in repository.versions(year)
         ]
         snippets = []
+        labels = repository.subject_labels(year)
         for subject_id in ids:
-            for kind, snippet in subject_evidence(repository, subject_id, year, semesters):
+            for kind, snippet in subject_evidence(repository, subject_id, year, semesters, labels):
                 if topics and kind not in topics:
                     continue
                 if focused_ids is not None or terms.intersection(WORDS.findall(lookup_key(snippet.text))):

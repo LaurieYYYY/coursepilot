@@ -33,6 +33,7 @@ REASONS = {
     "exclusion_unrecorded": "Exclusion information has not been verified.",
     "corequisite_unrecorded": "Co-requisite information has not been verified.",
     "prerequisite_missing": "At least one required pre-requisite condition is unmet.",
+    "prerequisite_condition_unverified": "An unverified condition may affect the pre-requisite result.",
     "exclusion_conflict": "A completed or planned subject conflicts with this target.",
     "corequisite_conditions_unsupported": "The recorded Co-requisite cannot be verified from this profile.",
 }

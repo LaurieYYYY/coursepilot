@@ -1,4 +1,5 @@
 import json
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -125,6 +126,9 @@ def test_alias_ambiguity_survives_an_unavailable_candidate(database, payload):
         ("offerings", 0, {"semester": "Semester 2"}, "semester"),
         ("subject_rules", 2, {"prerequisite_expr": {"all": [{"any": [{"course": "MISSING"}]}]}},
          "unknown rule subject IDs"),
+        ("subject_rules", 2, {"prerequisite_expr": {
+            "any": [{"unverified_condition": "or equivalent", "source_ids": ["MISSING"]}]}},
+         "unknown source_ids"),
     ],
 )
 def test_failed_import_preserves_queryable_database(database, payload, table, index, changes, message):
@@ -156,6 +160,33 @@ def test_subject_views_distinguish_missing_and_explicit_empty_data(database):
     assert unknown.rules is not None and unknown.rules.prerequisite_expr is None
     assert no_rule.rules is None
     assert get_subject("SUBJECT_X", CATALOG_YEAR).assessment.components[0].weight_pct == 60
+
+
+def test_subject_content_uses_exact_version_and_syllabus_sources(database, payload):
+    content = {
+        "subject_id": "SUBJECT_A", "academic_year": CATALOG_YEAR,
+        "summary_en": "An introduction to linear models.",
+        "topic_tags": ["linear_models"], "source_ids": ["TEST_SOURCE_CATALOG"],
+    }
+    payload["subject_contents"] = [content]
+    rebuild(database, payload)
+
+    assert get_subject("SUBJECT_A", CATALOG_YEAR).content.model_dump() == content
+    assert get_subject("SUBJECT_A", ARCHIVE_YEAR).content is None
+    snippet, = search_knowledge(f"Syllabus for TEST-A in {CATALOG_YEAR}?", None).snippets
+    assert content["summary_en"] in snippet.text and "linear_models" in snippet.text
+    with open_repository() as repository:
+        assert repository.get_source_ref(snippet.source_ids[0]).academic_year == CATALOG_YEAR
+
+    content["academic_year"] = "2027/28"
+    with pytest.raises(ValueError, match="subject_contents.*FOREIGN KEY"):
+        rebuild(database, payload)
+
+
+def test_pre_content_database_still_reads_subjects(database):
+    with sqlite3.connect(database) as connection:
+        connection.execute("DROP TABLE subject_contents")
+    assert get_subject("SUBJECT_X", CATALOG_YEAR).content is None
 
 
 def test_retrieval_uses_year_topic_and_record_sources(database):

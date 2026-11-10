@@ -17,6 +17,7 @@ from .models import (
     SourceRef,
     Subject,
     SubjectAlias,
+    SubjectContent,
     SubjectRule,
     SubjectVersion,
     SubjectView,
@@ -56,6 +57,9 @@ class SubjectVersionNotFoundError(LookupError):
 class Repository:
     def __init__(self, connection: sqlite3.Connection) -> None:
         self.connection = connection
+        self.has_subject_contents = connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'subject_contents'"
+        ).fetchone() is not None
 
     def _records(self, model: type[Record], sql: str, *params: str) -> list[Record]:
         return [model.model_validate_json(row[0]) for row in self.connection.execute(sql, params)]
@@ -99,7 +103,13 @@ class Repository:
 
     def subject_labels(self, academic_year: str) -> dict[str, str]:
         """Prefer the exact year's code and title, or the canonical subject name."""
-        labels = {subject.subject_id: subject.canonical_title for subject in self.subjects()}
+        labels = {
+            subject.subject_id: (
+                f"{subject.reference_code} — {subject.canonical_title}"
+                if subject.reference_code else subject.canonical_title
+            )
+            for subject in self.subjects()
+        }
         labels.update({
             version.subject_id: f"{version.code} — {version.title}"
             for version in self.versions(academic_year)
@@ -132,13 +142,20 @@ class Repository:
             "SELECT record FROM subject_rules WHERE subject_id = ? AND academic_year = ?",
             *key,
         )
+        contents = self._records(
+            SubjectContent,
+            "SELECT record FROM subject_contents WHERE subject_id = ? AND academic_year = ?",
+            *key,
+        ) if self.has_subject_contents else []
         source_ids = dict.fromkeys(
-            source_id for record in [version, *assessments, *rules] for source_id in record.source_ids
+            source_id for record in [version, *assessments, *rules, *contents]
+            for source_id in record.source_ids
         )
         return SubjectView(
             version=version,
             assessment=next(iter(assessments), None),
             rules=next(iter(rules), None),
+            content=next(iter(contents), None),
             source_ids=list(source_ids),
         )
 

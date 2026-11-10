@@ -162,7 +162,7 @@ run_chat(message: str, profile: StudentProfile, history: list[ChatMessage]) -> C
 | `ProofStep` | `rule_or_node_id`, `operation`, `inputs`, `result`, `evidence_subject_ids`, `source_ids`, optional `condition_text` |
 | `GraphView` | `nodes`, `edges`, `node_statuses`, `operator_nodes`, `legend`, `academic_year`, `source_ids` — serializable, UI-library independent |
 | `Recommendation` | `subject_id`, `code`, `eligibility`, `offering_status`, `score`, `score_breakdown`, `reasons`, `source_ids` |
-| `PlanReport` | `selected_subject_ids`, `total_credits`, `credit_cap`, `status`, `violations`, `warnings`, `per_subject_reports` |
+| `PlanReport` | `selected_subject_ids`, `total_credits`, `credit_cap`, `status`, `violations`, `warnings`, `per_subject_reports`, `source_ids` (eligibility and verified target-term offerings, defaults to an empty list for older reports) |
 | `ProfileChange` | Typed update to completed courses, selected courses, preferences or credit cap; never an unvalidated raw prompt |
 | `SimulationResult` | `updated_profile`, `eligibility_deltas`, `recommendation_deltas`, `plan_report`, optional `graph_deltas` |
 | `ChatResponse` | `answer`, `source_ids`, optional typed `tool_results` and `needs_clarification` |

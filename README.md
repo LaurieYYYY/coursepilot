@@ -111,7 +111,7 @@ STUDYMATE_DB_PATH=data/generated/studymate.review.sqlite3 python -m streamlit ru
 | 评分项 | 权重 | 计算方法 |
 | --- | ---: | --- |
 | 兴趣 | 60% | 将兴趣转成小写并把空格和连字符转为下划线。用匹配的不同标签数除以所选的不同标签数。 |
-| 考核 | 25% | 对启用的偏好各算一项，取命中比例。含项目的正权重考核项命中项目偏好，正权重考核项中未列出 Exam、Examination 或 Final Exam 类名称时命中避免期末考试偏好。 |
+| 考核 | 25% | 对启用的偏好各算一项，取命中比例。含项目的正权重考核项命中项目偏好，正权重考核项中未列出 Exam、Examination 或 Final Exam 类名称时命中避免期末考试偏好。Final Written Examination 等带考试形式的期末考试名称也计入。 |
 | 专业相关性 | 15% | 只读取同专业同入学年已核验规则的 `requirements.relevant_subject_ids`。该完整名单中的科目得满分。复核库当前缺少此规则，显示未知。 |
 
 无偏好、已核验未匹配及证据未知的项均得 0 分，理由分别显示，权重保持固定。各项的加权得分保留六位小数。同分按规范化的课程代码、稳定科目 ID 升序排列。

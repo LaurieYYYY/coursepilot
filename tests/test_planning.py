@@ -174,6 +174,30 @@ def test_assessment_preferences_and_missing_scoring_evidence(scenario):
     assert any(reason.startswith("No selected interests match") for reason in b.reasons)
 
 
+@pytest.mark.parametrize(
+    "label, expected_score, reason",
+    [
+        ("Final written examination", 0, "an exam component is listed"),
+        ("FINAL-WRITTEN EXAM", 0, "an exam component is listed"),
+        ("Final oral exam", 0, "an exam component is listed"),
+        ("Final project and midterm examination", 0.25, "no final exam component is listed"),
+    ],
+)
+def test_avoid_final_exam_respects_exam_labels(scenario, label, expected_score, reason):
+    profile, records, build = scenario
+    records["assessments"] = [{
+        "subject_id": A, "academic_year": YEAR, "source_ids": [CATALOG],
+        "components": [{"type": label, "weight_pct": 100}],
+    }]
+    build()
+    profile = profile.model_copy(update={
+        "assessment_preferences": AssessmentPreferences(prefer_project_based=False, avoid_final_exam=True),
+    })
+    recommendation = next(item for item in recommend_subjects(profile) if item.subject_id == A)
+    assert recommendation.score_breakdown["assessment"] == expected_score
+    assert f"Recorded assessment: {reason}. [{CATALOG}]" in recommendation.reasons
+
+
 def test_plan_checks_exclusions_and_uses_only_completed_prerequisites(scenario):
     profile, _, build = scenario
     build()
@@ -233,12 +257,15 @@ def test_plan_missing_credits_keep_total_unknown_even_when_known_credits_exceed_
 )
 def test_plan_offering_status_is_exact_and_requires_verification(scenario, offering_update, expected):
     profile, records, build = scenario
-    next(row for row in records["offerings"] if row["subject_id"] == B).update(offering_update)
+    next(row for row in records["offerings"] if row["subject_id"] == B).update(
+        source_ids=[SYLLABUS], **offering_update,
+    )
     build()
     report = validate_plan(profile.model_copy(update={"selected_subject_ids": [B]}))
     assert report.per_subject_reports[0].status == "eligible"
     assert report.status == expected
     assert "2026/27-S2" in (report.violations or report.warnings)[0]
+    assert (SYLLABUS in report.source_ids) == (expected == "invalid")
 
 
 def test_streamlit_add_cap_and_remove(scenario):
@@ -264,3 +291,30 @@ def test_streamlit_add_cap_and_remove(scenario):
     assert not app.exception
     assert app.session_state.profile.selected_subject_ids == [B]
     assert app.session_state.profile.completed_subject_ids == []
+
+
+def test_streamlit_shows_verified_not_offered_source_in_planner(scenario):
+    from streamlit.testing.v1 import AppTest
+
+    profile, records, build = scenario
+    source_id = "TEST_SOURCE_CANCELLATION"
+    title = "Synthetic Semester 2 cancellation notice"
+    section = "Cancellation table, row 2"
+    url = "https://example.com/synthetic/cancellations"
+    records["source_refs"].append({
+        **records["source_refs"][0], "source_id": source_id, "document_title": title,
+        "page_or_section": section, "url_or_document": url,
+    })
+    next(row for row in records["offerings"] if row["subject_id"] == B).update(
+        status="not_offered", source_ids=[source_id],
+    )
+    build()
+
+    app = AppTest.from_file(str(PROJECT_ROOT / "app.py"))
+    app.session_state.profile = profile.model_copy(update={"selected_subject_ids": [B]})
+    app.run()
+    assert not app.exception
+    assert any(f"recorded as not offered for 2026/27-S2. [{source_id}]" in error.value for error in app.error)
+    sources = next(block for block in app.expander if block.label == "Planner sources")
+    assert any(title in item.value and section in item.value for item in sources.markdown)
+    assert [item.proto.url for item in sources.get("link_button")].count(url) == 1

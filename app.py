@@ -185,7 +185,7 @@ def render_planner(profile: StudentProfile, labels: dict[str, str]) -> None:
             )
 
     sources = list(dict.fromkeys(
-        source_id for item in [*ranked, *pending, *plan.per_subject_reports]
+        source_id for item in [*ranked, *pending, plan]
         for source_id in item.source_ids
     ))
     if sources:

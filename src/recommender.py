@@ -52,7 +52,8 @@ def _assessment_match(
         reasons.append("a project component is listed" if has_project else "no project component is listed")
     if preferences.avoid_final_exam:
         has_exam = any(
-            name in {"exam", "examination"} or re.search(r"\bfinal exam(?:ination)?s?\b", name)
+            name in {"exam", "examination"}
+            or re.search(r"\bfinal (?:(?:written|oral|practical) )?exam(?:ination)?s?\b", name)
             for name in component_types
         )
         matches.append(not has_exam)

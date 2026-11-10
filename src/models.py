@@ -277,6 +277,7 @@ class PlanReport(ContractModel):
     violations: list[str]
     warnings: list[str]
     per_subject_reports: list[EligibilityReport]
+    source_ids: list[str] = Field(default_factory=list)
 
 
 class SubjectListChange(ContractModel):

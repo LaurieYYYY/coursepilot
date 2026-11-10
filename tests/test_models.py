@@ -278,4 +278,5 @@ def test_service_payloads_round_trip_without_evaluating_rules(scenario):
         },
         "graph_deltas": [{"subject_id": "SUBJECT_X", "before": None, "after": graph}],
     })
+    assert result.plan_report.source_ids == []
     assert SimulationResult.model_validate_json(result.model_dump_json()) == result

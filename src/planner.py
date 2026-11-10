@@ -17,6 +17,7 @@ def validate_plan(profile: StudentProfile) -> PlanReport:
     violations = []
     warnings = []
     reports = []
+    source_ids = []
     known_credits = Decimal(0)
     credits_missing = False
 
@@ -38,6 +39,8 @@ def validate_plan(profile: StudentProfile) -> PlanReport:
                 known_credits += Decimal(str(version.credits))
 
             offering = repository.verified_offering(subject_id, year, semester)
+            if offering is not None:
+                source_ids.extend(offering.source_ids)
             if offering is None or offering.status == OfferingStatus.UNKNOWN:
                 warnings.append(f"{label} has unknown offering status for {year}-{semester}.")
             elif offering.status == OfferingStatus.NOT_OFFERED:
@@ -46,6 +49,7 @@ def validate_plan(profile: StudentProfile) -> PlanReport:
 
             report = evaluate_eligibility(repository, subject_id, year, profile)
             reports.append(report)
+            source_ids.extend(report.source_ids)
             if report.status == EligibilityStatus.INELIGIBLE:
                 if "exclusion_conflict" in report.reason_codes:
                     conflicts = ", ".join(labels.get(item, item) for item in report.conflicts)
@@ -69,4 +73,5 @@ def validate_plan(profile: StudentProfile) -> PlanReport:
         violations=violations,
         warnings=warnings,
         per_subject_reports=reports,
+        source_ids=list(dict.fromkeys(source_ids)),
     )

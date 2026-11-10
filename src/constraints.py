@@ -31,30 +31,31 @@ from .repository import (
 def check_eligibility(subject_id: str, profile: StudentProfile) -> EligibilityReport:
     """Check a stable subject ID. Resolve display codes via src.resolver first."""
     year = target_academic_year(profile)
-    completed = set(profile.completed_subject_ids)
-    selected = set(profile.selected_subject_ids)
     with open_repository() as repository:
-        return _check(repository, subject_id.strip(), year, completed, selected)
+        return evaluate_eligibility(repository, subject_id.strip(), year, profile)
 
 
 def infer_available_subjects(profile: StudentProfile) -> list[EligibilityReport]:
     """Batch-check unfinished, versioned subjects in stable subject-ID order."""
     year = target_academic_year(profile)
     completed = set(profile.completed_subject_ids)
-    selected = set(profile.selected_subject_ids)
     with open_repository() as repository:
         return [
-            _check(repository, version.subject_id, year, completed, selected)
+            evaluate_eligibility(repository, version.subject_id, year, profile)
             for version in repository.versions(year)
             if version.subject_id not in completed
         ]
 
 
 def target_academic_year(profile: StudentProfile) -> str:
+    return target_academic_term(profile)[0]
+
+
+def target_academic_term(profile: StudentProfile) -> tuple[str, str]:
     year, _, semester = profile.target_term.strip().rpartition("-")
     if semester not in {"S1", "S2", "S3"}:
         raise ValueError(f"invalid target_term {profile.target_term!r}; expected YYYY/YY-S1, -S2 or -S3")
-    return validate_academic_year(year)
+    return validate_academic_year(year), semester
 
 
 def _all(results: list[ProofResult]) -> ProofResult:
@@ -123,9 +124,12 @@ def _evaluate_expression(
     return step, subjects
 
 
-def _check(
-    repository: Repository, subject_id: str, year: str, completed: set[str], selected: set[str],
+def evaluate_eligibility(
+    repository: Repository, subject_id: str, year: str, profile: StudentProfile,
 ) -> EligibilityReport:
+    """Evaluate using the caller's open repository snapshot."""
+    completed = set(profile.completed_subject_ids)
+    selected = set(profile.selected_subject_ids)
     root_id = f"{subject_id}:{year}:eligibility"
     trace: list[ProofStep] = []
     reasons: list[str] = []

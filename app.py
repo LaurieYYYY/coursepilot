@@ -1,4 +1,4 @@
-"""Streamlit entry point for the StudyMate prerequisite explorer."""
+"""Streamlit entry point for the StudyMate prerequisite explorer and planner."""
 
 import json
 import sqlite3
@@ -10,6 +10,8 @@ import streamlit as st
 from src.constraints import target_academic_year
 from src.graph import explain_prerequisites
 from src.models import AssessmentPreferences, EligibilityReport, GraphView, StudentProfile
+from src.planner import validate_plan
+from src.recommender import normalize_interest, recommendation_lists
 from src.repository import open_repository
 
 
@@ -44,6 +46,28 @@ def update_completed_subjects() -> None:
     st.session_state.profile = profile.model_copy(update={
         "completed_subject_ids": st.session_state.completed_subject_input,
     })
+
+
+def update_preferences() -> None:
+    state = st.session_state
+    state.profile = state.profile.model_copy(update={
+        "interests": state.interest_input,
+        "assessment_preferences": AssessmentPreferences(
+            prefer_project_based=state.project_input,
+            avoid_final_exam=state.exam_input,
+        ),
+        "max_credits": state.credit_cap_input,
+    })
+
+
+def edit_plan(subject_id: str, add: bool) -> None:
+    profile = st.session_state.profile
+    selected = profile.selected_subject_ids
+    if add:
+        selected = list(dict.fromkeys([*selected, subject_id]))
+    else:
+        selected = [item for item in selected if item != subject_id]
+    st.session_state.profile = profile.model_copy(update={"selected_subject_ids": selected})
 
 
 def render_graph(graph: GraphView) -> None:
@@ -91,6 +115,84 @@ def render_summary(report: EligibilityReport, labels: dict[str, str]) -> None:
                 st.text(labels.get(subject_id, subject_id))
 
 
+def render_sources(source_ids: list[str]) -> None:
+    if not source_ids:
+        st.caption("No source is available for this result.")
+        return
+    with open_repository() as repository:
+        for source_id in source_ids:
+            source = repository.get_source_ref(source_id)
+            st.write(f"**{source.document_title}** · {source.page_or_section}")
+            st.caption(f"{source.academic_year} · {source.source_id}")
+            if source.url_or_document.startswith(("https://", "http://")):
+                st.link_button("Open source", source.url_or_document)
+            else:
+                st.text(source.url_or_document)
+
+
+def render_planner(profile: StudentProfile, labels: dict[str, str]) -> None:
+    ranked, pending = recommendation_lists(profile)
+    plan = validate_plan(profile)
+
+    st.header(f"Semester Planner · {profile.target_term}")
+    recommendations, selected = st.columns(2)
+    with recommendations:
+        st.subheader("Recommended subjects")
+        if not ranked:
+            st.info("No individually eligible subjects have a verified listing for this term.")
+        for rank, item in enumerate(ranked, start=1):
+            st.write(f"**{rank}. {labels.get(item.subject_id, item.code)}** · Score {item.score:.3f}")
+            for reason in item.reasons:
+                st.caption(reason)
+            in_plan = item.subject_id in profile.selected_subject_ids
+            st.button(
+                "In plan" if in_plan else f"Add {item.code}", key=f"add_{item.subject_id}",
+                disabled=in_plan, on_click=edit_plan, args=(item.subject_id, True),
+            )
+        if pending:
+            with st.expander("Subjects to verify"):
+                for item in pending:
+                    st.write(f"**{labels.get(item.subject_id, item.code)}**")
+                    st.caption(
+                        f"Eligibility {item.eligibility.value} · Offering {item.offering_status.value}"
+                    )
+                    for reason in item.reasons:
+                        st.caption(reason)
+
+    with selected:
+        st.subheader("Selected plan")
+        total = "Unknown" if plan.total_credits is None else f"{plan.total_credits:g}"
+        st.metric("Total credits", total)
+        st.write(f"**Plan status** · {plan.status.capitalize()} · Credit cap {plan.credit_cap:g}")
+        for violation in plan.violations:
+            st.error(violation)
+        for warning in plan.warnings:
+            st.warning(warning)
+        if not plan.per_subject_reports:
+            st.caption("Your plan is empty.")
+        for report in plan.per_subject_reports:
+            subject_id = report.subject_id
+            label = labels.get(subject_id, subject_id)
+            st.write(f"**{label}** · Eligibility {report.status.value}")
+            for code in report.reason_codes:
+                if code in REASONS:
+                    st.caption(REASONS[code])
+            if report.source_ids:
+                st.caption(f"Sources · {', '.join(report.source_ids)}")
+            st.button(
+                f"Remove {label}", key=f"remove_{subject_id}",
+                on_click=edit_plan, args=(subject_id, False),
+            )
+
+    sources = list(dict.fromkeys(
+        source_id for item in [*ranked, *pending, *plan.per_subject_reports]
+        for source_id in item.source_ids
+    ))
+    if sources:
+        with st.expander("Planner sources"):
+            render_sources(sources)
+
+
 def main() -> None:
     st.set_page_config(page_title="StudyMate · Prerequisite Explorer", layout="wide")
     st.title("StudyMate Prerequisite Explorer")
@@ -114,12 +216,9 @@ def main() -> None:
         with open_repository() as repository:
             labels = repository.subject_labels(year)
             targets = [version.subject_id for version in repository.versions(year)]
+            topic_tags = repository.topic_tags(year)
     except sqlite3.Error:
         st.error("Could not read the StudyMate database. Follow the README to build or select one.")
-        return
-
-    if not targets:
-        st.info(f"No target subjects have a version for {year}.")
         return
 
     for subject_id in profile.completed_subject_ids:
@@ -136,28 +235,36 @@ def main() -> None:
         "Completed subjects", sorted(labels, key=option_labels.get), format_func=option_labels.get,
         key="completed_subject_input", on_change=update_completed_subjects,
     )
-    target = st.selectbox(
-        "Target subject", sorted(targets, key=option_labels.get), format_func=option_labels.get,
-        key="target_subject_id",
+    interests = sorted({normalize_interest(tag) for tag in profile.interests} - {""})
+    st.session_state.interest_input = interests
+    st.session_state.project_input = profile.assessment_preferences.prefer_project_based
+    st.session_state.exam_input = profile.assessment_preferences.avoid_final_exam
+    st.session_state.credit_cap_input = profile.max_credits
+    st.sidebar.multiselect(
+        "Interests", sorted(set(topic_tags) | set(interests)),
+        key="interest_input", on_change=update_preferences,
     )
-    graph, report = explain_prerequisites(target, st.session_state.profile)
+    st.sidebar.checkbox("Prefer project-based assessment", key="project_input", on_change=update_preferences)
+    st.sidebar.checkbox("Avoid final exam", key="exam_input", on_change=update_preferences)
+    st.sidebar.number_input(
+        "Maximum credits", min_value=0.0, step=0.5, key="credit_cap_input", on_change=update_preferences,
+    )
 
-    render_summary(report, labels)
-    st.subheader(f"Pre-requisite graph · {graph.academic_year}")
-    render_graph(graph)
+    if targets:
+        target = st.selectbox(
+            "Target subject", sorted(targets, key=option_labels.get), format_func=option_labels.get,
+            key="target_subject_id",
+        )
+        graph, report = explain_prerequisites(target, profile)
+        render_summary(report, labels)
+        st.subheader(f"Pre-requisite graph · {graph.academic_year}")
+        render_graph(graph)
+        st.subheader("Sources")
+        render_sources(graph.source_ids)
+    else:
+        st.info(f"No target subjects have a version for {year}.")
 
-    st.subheader("Sources")
-    if not graph.source_ids:
-        st.caption("No source is available for this result.")
-    with open_repository() as repository:
-        for source_id in graph.source_ids:
-            source = repository.get_source_ref(source_id)
-            st.write(f"**{source.document_title}** · {source.page_or_section}")
-            st.caption(f"{source.academic_year} · {source.source_id}")
-            if source.url_or_document.startswith(("https://", "http://")):
-                st.link_button("Open source", source.url_or_document)
-            else:
-                st.text(source.url_or_document)
+    render_planner(profile, labels)
 
 
 if __name__ == "__main__":

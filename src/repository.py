@@ -14,6 +14,7 @@ from .models import (
     Assessment,
     ContractModel,
     Offering,
+    ProgrammeRule,
     SourceRef,
     Subject,
     SubjectAlias,
@@ -166,6 +167,36 @@ class Repository:
                ORDER BY semester""",
             subject_id, academic_year,
         )
+
+    def verified_offering(self, subject_id: str, academic_year: str, semester: str) -> Offering | None:
+        records = self._records(
+            Offering,
+            "SELECT record FROM offerings WHERE subject_id = ? AND academic_year = ? AND semester = ?",
+            subject_id, academic_year, semester,
+        )
+        return next((record for record in records if record.verified), None)
+
+    def programme_rule(self, programme_id: str, intake_year: str) -> ProgrammeRule | None:
+        records = self._records(
+            ProgrammeRule,
+            "SELECT record FROM programme_rules WHERE programme_id = ? AND intake_year = ?",
+            programme_id, intake_year,
+        )
+        return next((record for record in records if record.verified), None)
+
+    def topic_tags(self, academic_year: str) -> list[str]:
+        if not self.has_subject_contents:
+            return []
+        rows = self.connection.execute(
+            """SELECT DISTINCT tag.value FROM subject_contents AS content
+               JOIN subject_versions AS version USING (subject_id, academic_year)
+               JOIN json_each(content.record, '$.topic_tags') AS tag
+               WHERE content.academic_year = ?
+                 AND json_extract(version.record, '$.verification_status') = 'verified'
+               ORDER BY tag.value""",
+            (academic_year,),
+        )
+        return [row[0] for row in rows]
 
     def get_source_ref(self, source_id: str) -> SourceRef:
         sources = self._records(

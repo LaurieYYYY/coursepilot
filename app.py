@@ -1,13 +1,16 @@
 """Streamlit entry point for the StudyMate explorer, planner, and Chatbot."""
 
 import json
+import os
 import sqlite3
 from collections import Counter
 from dataclasses import dataclass
+from pathlib import Path
 from textwrap import fill
 
 import streamlit as st
 
+from scripts.import_sqlite import build_database, public_inputs
 from src.chat import run_chat
 from src.constraints import ELIGIBILITY_REASON_TEXT, target_academic_year
 from src.graph import explain_prerequisites
@@ -18,7 +21,7 @@ from src.models import (
 )
 from src.planner import simulate_profile_change, validate_plan
 from src.recommender import normalize_interest, recommendation_lists
-from src.repository import open_repository
+from src.repository import DEFAULT_DB_PATH, open_repository
 
 
 COLORS = {
@@ -327,9 +330,22 @@ def render_chat(profile: StudentProfile) -> None:
                     render_sources(response.source_ids)
 
 
+@st.cache_resource(show_spinner=False)
+def prepare_public_database(output: Path) -> None:
+    """Build the bundled data once per server process, before serving a session."""
+    build_database(public_inputs(), output)
+
+
 def main() -> None:
     st.set_page_config(page_title="StudyMate · Prerequisite Explorer", layout="wide")
     st.title("StudyMate Prerequisite Explorer")
+    if not os.environ.get("STUDYMATE_DB_PATH"):
+        try:
+            prepare_public_database(DEFAULT_DB_PATH)
+        except (OSError, ValueError, sqlite3.Error) as error:
+            st.error(f"Could not build the StudyMate database from data/public/. {error}")
+            return
+
     if "profile" not in st.session_state:
         st.session_state.profile = StudentProfile(
             programme_id="AMA_APPLIED_MATH",

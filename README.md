@@ -26,6 +26,39 @@ python -m scripts.import_sqlite --review     # data/generated/studymate.review.s
 
 三种模式均在校验和写入完成后原子替换各自的目标文件。构建失败时原数据库仍可查询。`data/generated/` 中的数据库由 Git 忽略。
 
+## 从干净 checkout 启动与部署
+
+在项目根目录用 Python 3.12 创建环境。正式 JSON 随仓库发布后，可用同一套命令在本地复核构建并启动。
+
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest -q
+python -m scripts.import_sqlite
+python -m streamlit run app.py
+```
+
+Streamlit 首个会话启动时从 `data/public/*.json` 构建正式库，同一进程中的会话共享构建结果。重启进程会重新构建，因此部署只需随仓库提供已签核的 JSON。缺少正式 JSON 时，页面会报告构建缺项。设置 `STUDYMATE_DB_PATH` 可直接读取已构建的合成库或本地复核库。
+
+**Streamlit Community Cloud**
+
+1. 数据签核后，提交 `data/public/` 中获准分发的 JSON 和来源记录。首次连接 Cloud 可访问的 GitHub 仓库时运行 `git remote add origin '<GitHub 仓库 URL>'`，然后运行 `git push -u origin main`。
+2. 在 Community Cloud 创建应用，选择仓库、`main` 分支、`app.py` 入口和 Python **3.12**。平台从仓库根目录安装 `requirements.txt` 中的依赖并运行 `streamlit run app.py`。
+3. 在 **Advanced settings → Secrets** 添加以下顶层 TOML 配置，将占位符换成实际密钥。Streamlit 将顶层字段提供给现有环境变量客户端。
+
+   ```toml
+   STUDYMATE_LLM_URL = "https://api.deepseek.com/chat/completions"
+   STUDYMATE_LLM_MODEL = "deepseek-flash"
+   STUDYMATE_LLM_API_KEY = "<DeepSeek API key>"
+   ```
+
+4. 打开部署地址，在浏览器完成 [线上验收路径](docs/evaluation.md#线上验收路径)，再从 Cloud 重启应用并打开页面复查。
+
+[Community Cloud 入口与设置](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) · [Secrets 与环境变量](https://docs.streamlit.io/develop/concepts/connections/secrets-management)
+
+当前正式数据待签核。可按下文启动本地库，或查阅 [评估记录](docs/evaluation.md) 和 [demo 数据签核清单](docs/demo-data-review.md)。
+
 ## 试查与回查来源
 
 下例使用本地复核库。要试查合成库，可使用 `TEST-OLD-A`、`2026/27` 和 `studymate.synthetic.sqlite3`。服务默认读取正式库，`STUDYMATE_DB_PATH` 可为一次运行选用其他数据库。

@@ -295,3 +295,31 @@ def test_public_import_uses_only_public_collection_files(tmp_path, monkeypatch, 
     sources = directory / "sources.json"
     sources.write_text(json.dumps({"source_refs": payload["source_refs"]}), encoding="utf-8")
     assert build_database(import_sqlite.public_inputs(), output) == 11
+
+
+def test_streamlit_starts_from_bundled_public_collections(tmp_path, monkeypatch, payload):
+    from streamlit.testing.v1 import AppTest
+
+    from src import repository
+
+    output = tmp_path / "data/generated/studymate.sqlite3"
+    monkeypatch.delenv("STUDYMATE_DB_PATH", raising=False)
+    monkeypatch.setattr(repository, "DEFAULT_DB_PATH", output)
+    monkeypatch.setattr(import_sqlite, "PROJECT_ROOT", tmp_path)
+    app = AppTest.from_file(str(FIXTURE_PATH.parents[2] / "app.py")).run()
+    assert "no reviewed JSON files" in app.error[0].value
+    assert not output.exists()
+
+    directory = tmp_path / "data/public"
+    directory.mkdir(parents=True)
+    collections = {name: payload[name] for name in import_sqlite.TABLE_KEYS if name in payload}
+    (directory / "courses.json").write_text(json.dumps(collections), encoding="utf-8")
+    app.run()
+    assert not app.exception
+    assert not app.error
+    assert "TEST-X — Synthetic Target X" in app.selectbox(key="target_subject_id").options
+    with open_repository() as db:
+        assert db.get_source_ref("TEST_SOURCE_CATALOG").source_id == "TEST_SOURCE_CATALOG"
+    first_build = output.stat().st_mtime_ns
+    app.run()
+    assert output.stat().st_mtime_ns == first_build

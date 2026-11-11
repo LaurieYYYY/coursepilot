@@ -18,6 +18,10 @@ from .repository import lookup_key, open_repository
 
 
 WEIGHTS = {"interests": 0.60, "assessment": 0.25, "programme": 0.15}
+FINAL_EXAM_PATTERN = re.compile(
+    r"\bfinal (?:(?:closed book|open book|in person|online|oral|practical|take home|written) )*"
+    r"exam(?:ination)?s?\b"
+)
 
 
 def normalize_interest(value: str) -> str:
@@ -52,8 +56,7 @@ def _assessment_match(
         reasons.append("a project component is listed" if has_project else "no project component is listed")
     if preferences.avoid_final_exam:
         has_exam = any(
-            name in {"exam", "examination"}
-            or re.search(r"\bfinal (?:(?:written|oral|practical) )?exam(?:ination)?s?\b", name)
+            name in {"exam", "examination"} or FINAL_EXAM_PATTERN.search(name)
             for name in component_types
         )
         matches.append(not has_exam)

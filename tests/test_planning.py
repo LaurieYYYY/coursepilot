@@ -180,6 +180,8 @@ def test_assessment_preferences_and_missing_scoring_evidence(scenario):
         ("Final written examination", 0, "an exam component is listed"),
         ("FINAL-WRITTEN EXAM", 0, "an exam component is listed"),
         ("Final oral exam", 0, "an exam component is listed"),
+        ("Final closed-book examination", 0, "an exam component is listed"),
+        ("Final online open-book written exam", 0, "an exam component is listed"),
         ("Final project and midterm examination", 0.25, "no final exam component is listed"),
     ],
 )

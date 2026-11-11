@@ -1,16 +1,22 @@
-"""Streamlit entry point for the StudyMate prerequisite explorer and planner."""
+"""Streamlit entry point for the StudyMate explorer, planner, and Chatbot."""
 
 import json
 import sqlite3
 from collections import Counter
+from dataclasses import dataclass
 from textwrap import fill
 
 import streamlit as st
 
-from src.constraints import target_academic_year
+from src.chat import run_chat
+from src.constraints import ELIGIBILITY_REASON_TEXT, target_academic_year
 from src.graph import explain_prerequisites
-from src.models import AssessmentPreferences, EligibilityReport, GraphView, StudentProfile
-from src.planner import validate_plan
+from src.models import (
+    AssessmentPreferences, ChatMessage, EligibilityReport, EligibilityStatus, GraphView,
+    PlanReport, ProfileChange, Recommendation, SetCreditCap, SimulationResult,
+    StudentProfile, SubjectListChange,
+)
+from src.planner import simulate_profile_change, validate_plan
 from src.recommender import normalize_interest, recommendation_lists
 from src.repository import open_repository
 
@@ -26,19 +32,15 @@ RESTRICTIONS = {
     "exclusion": "Exclusion",
     "corequisite": "Co-requisite",
 }
-REASONS = {
-    "subject_unknown": "The subject is missing from the catalogue.",
-    "subject_version_missing": "The subject has no record for the target academic year.",
-    "subject_rule_missing": "There is no rule record for the target academic year.",
-    "subject_rule_unverified": "The rule record has not been verified.",
-    "prerequisite_unrecorded": "Pre-requisite information has not been verified.",
-    "exclusion_unrecorded": "Exclusion information has not been verified.",
-    "corequisite_unrecorded": "Co-requisite information has not been verified.",
-    "prerequisite_missing": "At least one required pre-requisite condition is unmet.",
-    "prerequisite_condition_unverified": "An unverified condition may affect the pre-requisite result.",
-    "exclusion_conflict": "A completed or planned subject conflicts with this target.",
-    "corequisite_conditions_unsupported": "The recorded Co-requisite cannot be verified from this profile.",
-}
+
+
+@dataclass
+class Preview:
+    base_profile: StudentProfile
+    change: ProfileChange
+    target: str | None
+    result: SimulationResult
+    refreshed: bool = False
 
 
 def update_completed_subjects() -> None:
@@ -102,9 +104,13 @@ def render_summary(report: EligibilityReport, labels: dict[str, str]) -> None:
         result = result_labels[step.result] if step else "Unknown"
         column.write(f"**{RESTRICTIONS[kind]}** · {result}")
 
-    for code in report.reason_codes:
-        if code in REASONS:
-            st.caption(REASONS[code])
+    render_eligibility_details(report, labels)
+
+
+def render_eligibility_details(report: EligibilityReport, labels: dict[str, str]) -> None:
+    if report.status != EligibilityStatus.ELIGIBLE:
+        for code in report.reason_codes:
+            st.caption(ELIGIBILITY_REASON_TEXT[code])
     for heading, subjects in (
         ("Missing required subjects", report.missing_prerequisites),
         ("Conflicting subjects", report.conflicts),
@@ -128,6 +134,30 @@ def render_sources(source_ids: list[str]) -> None:
                 st.link_button("Open source", source.url_or_document)
             else:
                 st.text(source.url_or_document)
+
+
+def render_plan(plan: PlanReport, labels: dict[str, str], *, editable: bool = False) -> None:
+    total = "Unknown" if plan.total_credits is None else f"{plan.total_credits:g}"
+    st.metric("Total credits", total)
+    st.write(f"**Plan status** · {plan.status.capitalize()} · Credit cap {plan.credit_cap:g}")
+    for violation in plan.violations:
+        st.error(violation)
+    for warning in plan.warnings:
+        st.warning(warning)
+    if not plan.per_subject_reports:
+        st.caption("Your plan is empty.")
+    for report in plan.per_subject_reports:
+        subject_id = report.subject_id
+        label = labels.get(subject_id, subject_id)
+        st.write(f"**{label}** · Eligibility {report.status.value}")
+        render_eligibility_details(report, labels)
+        if report.source_ids:
+            st.caption(f"Sources · {', '.join(report.source_ids)}")
+        if editable:
+            st.button(
+                f"Remove {label}", key=f"remove_{subject_id}",
+                on_click=edit_plan, args=(subject_id, False),
+            )
 
 
 def render_planner(profile: StudentProfile, labels: dict[str, str]) -> None:
@@ -161,28 +191,7 @@ def render_planner(profile: StudentProfile, labels: dict[str, str]) -> None:
 
     with selected:
         st.subheader("Selected plan")
-        total = "Unknown" if plan.total_credits is None else f"{plan.total_credits:g}"
-        st.metric("Total credits", total)
-        st.write(f"**Plan status** · {plan.status.capitalize()} · Credit cap {plan.credit_cap:g}")
-        for violation in plan.violations:
-            st.error(violation)
-        for warning in plan.warnings:
-            st.warning(warning)
-        if not plan.per_subject_reports:
-            st.caption("Your plan is empty.")
-        for report in plan.per_subject_reports:
-            subject_id = report.subject_id
-            label = labels.get(subject_id, subject_id)
-            st.write(f"**{label}** · Eligibility {report.status.value}")
-            for code in report.reason_codes:
-                if code in REASONS:
-                    st.caption(REASONS[code])
-            if report.source_ids:
-                st.caption(f"Sources · {', '.join(report.source_ids)}")
-            st.button(
-                f"Remove {label}", key=f"remove_{subject_id}",
-                on_click=edit_plan, args=(subject_id, False),
-            )
+        render_plan(plan, labels, editable=True)
 
     sources = list(dict.fromkeys(
         source_id for item in [*ranked, *pending, plan]
@@ -191,6 +200,131 @@ def render_planner(profile: StudentProfile, labels: dict[str, str]) -> None:
     if sources:
         with st.expander("Planner sources"):
             render_sources(sources)
+
+
+def save_preview(change: ProfileChange, target: str | None, *, refreshed: bool = False) -> None:
+    state = st.session_state
+    base = state.profile.model_copy(deep=True)
+    result = simulate_profile_change(base, change, graph_subject_id=target)
+    state.what_if_preview = Preview(base, change, target, result, refreshed)
+
+
+def cancel_preview() -> None:
+    st.session_state.pop("what_if_preview", None)
+
+
+def apply_preview() -> None:
+    state = st.session_state
+    preview = state.what_if_preview
+    target = state.get("target_subject_id")
+    if state.profile != preview.base_profile or target != preview.target:
+        save_preview(preview.change, target, refreshed=True)
+        return
+    state.profile = preview.result.updated_profile
+    cancel_preview()
+
+
+def render_what_if(profile: StudentProfile, labels: dict[str, str], target: str | None) -> None:
+    st.header("What-if")
+    action = st.selectbox("Change to preview", ["Remove a completed subject", "Adjust the credit cap"])
+    change = None
+    if action == "Remove a completed subject":
+        if profile.completed_subject_ids:
+            subject_id = st.selectbox(
+                "Completed subject to remove", sorted(set(profile.completed_subject_ids), key=labels.get),
+                format_func=labels.get, key="what_if_subject",
+            )
+            change = ProfileChange(SubjectListChange(type="remove_completed_subject", subject_id=subject_id))
+        else:
+            st.caption("Add a completed subject in the sidebar to preview removing it.")
+    else:
+        cap = st.number_input(
+            "Proposed credit cap", min_value=0.0, value=profile.max_credits, step=0.5,
+            key="what_if_credit_cap",
+        )
+        change = ProfileChange(SetCreditCap(type="set_credit_cap", max_credits=cap))
+
+    if st.button("Preview", disabled=change is None) and change is not None:
+        save_preview(change, target)
+
+    preview = st.session_state.get("what_if_preview")
+    if preview is None:
+        return
+
+    payload = preview.change.root
+    if isinstance(payload, SubjectListChange):
+        label = labels.get(payload.subject_id, payload.subject_id)
+        st.subheader(f"Preview · Remove {label} from completed subjects")
+    elif isinstance(payload, SetCreditCap):
+        st.subheader(f"Preview · Credit cap {preview.base_profile.max_credits:g} → {payload.max_credits:g}")
+
+    if profile != preview.base_profile or target != preview.target:
+        st.warning("The profile or target subject changed. Apply will refresh this preview for review.")
+    elif preview.refreshed:
+        st.info("Preview refreshed. Review the updated results and click Apply to confirm.")
+
+    result = preview.result
+    st.write("**Eligibility changes**")
+    if result.eligibility_deltas:
+        st.table([
+            {
+                "Subject": labels.get(item.subject_id, item.subject_id),
+                "Before": item.before.value if item.before else "—",
+                "After": item.after.value if item.after else "—",
+            }
+            for item in result.eligibility_deltas
+        ])
+    else:
+        st.caption("No eligibility status changes.")
+
+    st.write("**Changes to ranked recommendations**")
+    if result.recommendation_deltas:
+        def rank_label(rank: int | None, item: Recommendation | None) -> str:
+            return f"#{rank} · Score {item.score:.3f}" if item else "Outside ranked list"
+
+        st.table([
+            {
+                "Subject": labels.get(item.subject_id, item.subject_id),
+                "Before": rank_label(item.before_rank, item.before),
+                "After": rank_label(item.after_rank, item.after),
+            }
+            for item in result.recommendation_deltas
+        ])
+    else:
+        st.caption("No changes to ranked recommendations.")
+
+    for delta in result.graph_deltas or []:
+        label = labels.get(delta.subject_id, delta.subject_id)
+        with st.expander(f"Pre-requisite graph preview · {label}", expanded=delta.before != delta.after):
+            for heading, graph, column in zip(("Before", "After"), (delta.before, delta.after), st.columns(2)):
+                if graph:
+                    with column:
+                        st.write(f"**{heading}**")
+                        render_graph(graph)
+
+    st.write("**Plan after change**")
+    render_plan(result.plan_report, labels)
+    apply, cancel = st.columns(2)
+    apply.button("Apply", on_click=apply_preview)
+    cancel.button("Cancel", on_click=cancel_preview)
+
+
+def render_chat(profile: StudentProfile) -> None:
+    st.header("Chatbot")
+    st.caption("Ask in English about a subject, your eligibility, or what to take next.")
+    turns = st.session_state.setdefault("chat_turns", [])
+    if question := st.chat_input("Ask StudyMate", key="chat_question"):
+        history = [ChatMessage(role="user", content=message) for message, _ in turns]
+        turns.append((question, run_chat(question, profile, history)))
+
+    for question, response in turns:
+        with st.chat_message("user"):
+            st.text(question)
+        with st.chat_message("assistant"):
+            st.markdown(response.answer)
+            if response.source_ids:
+                with st.expander("Answer sources"):
+                    render_sources(response.source_ids)
 
 
 def main() -> None:
@@ -250,6 +384,7 @@ def main() -> None:
         "Maximum credits", min_value=0.0, step=0.5, key="credit_cap_input", on_change=update_preferences,
     )
 
+    target = None
     if targets:
         target = st.selectbox(
             "Target subject", sorted(targets, key=option_labels.get), format_func=option_labels.get,
@@ -265,6 +400,8 @@ def main() -> None:
         st.info(f"No target subjects have a version for {year}.")
 
     render_planner(profile, labels)
+    render_what_if(profile, labels, target)
+    render_chat(profile)
 
 
 if __name__ == "__main__":

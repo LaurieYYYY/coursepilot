@@ -325,6 +325,8 @@ class RecommendationDelta(ContractModel):
     subject_id: SubjectID
     before: Recommendation | None
     after: Recommendation | None
+    before_rank: int | None = Field(default=None, ge=1)
+    after_rank: int | None = Field(default=None, ge=1)
 
 
 class GraphDelta(ContractModel):

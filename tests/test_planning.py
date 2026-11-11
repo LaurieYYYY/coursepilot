@@ -4,8 +4,8 @@ from pathlib import Path
 import pytest
 
 from scripts.import_sqlite import build_database
-from src.models import AssessmentPreferences, StudentProfile
-from src.planner import validate_plan
+from src.models import AssessmentPreferences, ProfileChange, StudentProfile
+from src.planner import simulate_profile_change, validate_plan
 from src.recommender import recommend_subjects, recommendation_lists
 from src.repository import open_repository
 
@@ -104,6 +104,47 @@ def test_score_ties_use_display_code_before_subject_id(scenario):
     version["code"] = "TEST-Z"
     build()
     assert [item.subject_id for item in recommend_subjects(profile)] == [B, A]
+
+
+def test_simulation_reports_rank_changes_even_when_the_recommendation_is_identical(scenario):
+    profile, _, build = scenario
+    build()
+    profile.interests = ["optimization"]
+    result = simulate_profile_change(
+        profile, ProfileChange.model_validate({"type": "set_interests", "interests": ["differential_calculus"]}),
+    )
+    assert profile.interests == ["optimization"]
+    by_id = {delta.subject_id: delta for delta in result.recommendation_deltas}
+    assert by_id[A].before == by_id[A].after
+    assert (by_id[A].before_rank, by_id[A].after_rank) == (1, 2)
+    assert (by_id[B].before_rank, by_id[B].after_rank) == (2, 1)
+
+
+@pytest.mark.parametrize("payload, field, value", [
+    ({"type": "add_completed_subject", "subject_id": A}, "completed_subject_ids", [B, A]),
+    ({"type": "add_completed_subject", "subject_id": B}, "completed_subject_ids", [B]),
+    ({"type": "add_selected_subject", "subject_id": C}, "selected_subject_ids", [A, C]),
+    ({"type": "remove_selected_subject", "subject_id": A}, "selected_subject_ids", []),
+    ({"type": "set_credit_cap", "max_credits": 0}, "max_credits", 0),
+    ({
+        "type": "set_assessment_preferences",
+        "assessment_preferences": {"prefer_project_based": True, "avoid_final_exam": True},
+    }, "assessment_preferences", {"prefer_project_based": True, "avoid_final_exam": True}),
+])
+def test_simulation_applies_typed_changes_on_an_independent_copy(scenario, payload, field, value):
+    profile, _, build = scenario
+    build()
+    profile.completed_subject_ids = [B]
+    profile.selected_subject_ids = [A]
+    original = profile.model_dump()
+    change = ProfileChange.model_validate(payload)
+    result = simulate_profile_change(profile, change)
+    assert result.updated_profile.model_dump() == {**original, field: value}
+    assert result.plan_report == validate_plan(result.updated_profile)
+    result.updated_profile.selected_subject_ids.clear()
+    result.updated_profile.assessment_preferences.prefer_project_based = False
+    assert profile.model_dump() == original
+    assert change.model_dump() == payload
 
 
 @pytest.mark.parametrize(

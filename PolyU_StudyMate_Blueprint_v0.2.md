@@ -145,7 +145,9 @@ get_prerequisite_graph(subject_id: str, profile: StudentProfile) -> GraphView
 # TC3: planning
 recommend_subjects(profile: StudentProfile, limit: int = 5) -> list[Recommendation]
 validate_plan(profile: StudentProfile) -> PlanReport
-simulate_profile_change(profile: StudentProfile, change: ProfileChange) -> SimulationResult
+simulate_profile_change(
+    profile: StudentProfile, change: ProfileChange, *, graph_subject_id: str | None = None
+) -> SimulationResult
 
 # Chat layer, consuming the above services
 run_chat(message: str, profile: StudentProfile, history: list[ChatMessage]) -> ChatResponse
@@ -164,7 +166,7 @@ run_chat(message: str, profile: StudentProfile, history: list[ChatMessage]) -> C
 | `Recommendation` | `subject_id`, `code`, `eligibility`, `offering_status`, `score`, `score_breakdown`, `reasons`, `source_ids` |
 | `PlanReport` | `selected_subject_ids`, `total_credits`, `credit_cap`, `status`, `violations`, `warnings`, `per_subject_reports`, `source_ids` (eligibility and verified target-term offerings, defaults to an empty list for older reports) |
 | `ProfileChange` | Typed update to completed courses, selected courses, preferences or credit cap; never an unvalidated raw prompt |
-| `SimulationResult` | `updated_profile`, `eligibility_deltas`, `recommendation_deltas`, `plan_report`, optional `graph_deltas` |
+| `SimulationResult` | `updated_profile`, `eligibility_deltas`, `recommendation_deltas` with one-based `before_rank` and `after_rank` in the displayed primary list, `plan_report`, optional `graph_deltas` for the requested graph subject |
 | `ChatResponse` | `answer`, `source_ids`, optional typed `tool_results` and `needs_clarification` |
 
 **Tri-state contract:** `eligible` means *the modeled, verified course-level rules are satisfied*, not necessarily that a student can register. `ineligible` requires a known violated rule. `unknown` means critical information is missing or unverified. Evaluate `Offering.status = offered/not_offered/unknown` **separately** from eligibility. Where a required programme-level rule is unverified, do not claim full programme eligibility.
@@ -225,6 +227,8 @@ A **single-page Streamlit app with three coordinated areas** is sufficient:
 - **Main — Prerequisite Graph + Semester Planner:** switchable tabs or stacked panels; an AND/OR graph with legend and status; ranked recommendations and editable selected-course basket with credit/violation indicators.
 
 All views call the same services. Streamlit reruns after state changes, but avoids unnecessary LLM calls: checking a box should invoke Python inference/recommendation, not generative reasoning. A reusable `profile_revision`/signature may help with caching. Choose a graph renderer that supports the required interactivity; **static graph rendering is a fallback only** and must not be presented as clickable if not implemented.
+
+What-if previews use a snapshot of the confirmed profile. If the profile or graph target changes, Apply refreshes the preview and asks the user to confirm the refreshed result. Cancel discards the preview. Chatbot submissions use the confirmed profile in the current session.
 
 ## 9. Phased build plan: deliverables, dependencies, exit gates
 

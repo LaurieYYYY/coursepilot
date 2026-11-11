@@ -9,7 +9,8 @@ import pytest
 from scripts.chat import main
 from scripts.import_sqlite import build_database
 from src import chat
-from src.models import ChatMessage, StudentProfile
+from src.models import ChatMessage, ProfileChange, StudentProfile
+from src.planner import simulate_profile_change
 from src.repository import open_repository
 
 FIXTURE = Path(__file__).resolve().parents[1] / "data/fixtures/synthetic_prerequisites.json"
@@ -59,8 +60,10 @@ class FakeLLM:
     def __init__(self):
         self.output = ""
         self.messages = []
+        self.calls = 0
 
     def complete(self, messages):
+        self.calls += 1
         self.messages = messages
         return self.output
 
@@ -79,6 +82,95 @@ def llm(monkeypatch):
 def profile(catalog):
     payload, _ = catalog
     return StudentProfile.model_validate(payload["profile"])
+
+
+def test_remove_prerequisite_simulates_without_editing_the_profile(catalog, profile):
+    payload, _ = catalog
+    result = simulate_profile_change(
+        profile, ProfileChange.model_validate(payload["profile_change"]), graph_subject_id="SUBJECT_X",
+    )
+    assert profile.completed_subject_ids == ["SUBJECT_A", "SUBJECT_C"]
+    assert result.updated_profile.completed_subject_ids == ["SUBJECT_A"]
+    assert result.updated_profile.selected_subject_ids == profile.selected_subject_ids == ["SUBJECT_X"]
+    delta, = result.eligibility_deltas
+    assert (delta.subject_id, delta.before, delta.after) == ("SUBJECT_X", "eligible", "ineligible")
+    recommendation = next(delta for delta in result.recommendation_deltas if delta.subject_id == "SUBJECT_X")
+    assert recommendation.before_rank is not None
+    assert recommendation.after_rank is recommendation.after is None
+    assert result.plan_report.status == "invalid"
+    assert result.plan_report.per_subject_reports[0].missing_prerequisites == ["SUBJECT_C"]
+    graph, = result.graph_deltas
+    assert graph.before.node_statuses[graph.before.nodes[0].id] == "satisfied"
+    assert graph.after.node_statuses[graph.after.nodes[0].id] == "missing"
+
+
+def test_eligibility_route_resolves_alias_and_checks_the_exact_year(profile, llm):
+    llm.route("eligibility", "TEST-OLD-A")
+    answer = chat.run_chat("Can I take TEST-OLD-A?", profile, [])
+    assert "TEST-OLD-A resolves to TEST-A in 2026/27" in answer.answer
+    assert answer.tool_results[0].subject_id == "SUBJECT_A"
+    assert answer.tool_results[0].status == "eligible"
+    assert CATALOG in answer.source_ids
+    archive = chat.run_chat("Can I take TEST-OLD-A in 2025/26?", profile, [])
+    assert "in 2025/26 is **unknown**" in archive.answer
+    assert "There is no rule record for the target academic year." in archive.answer
+    assert archive.source_ids == [ARCHIVE]
+    assert profile.target_term == "2026/27-S2"
+
+
+def test_streamlit_chat_uses_confirmed_profile_through_preview_cancel_and_apply(profile, llm):
+    from streamlit.testing.v1 import AppTest
+
+    app = AppTest.from_file(str(FIXTURE.parents[2] / "app.py"))
+    app.session_state.profile = profile
+    app.run()
+    app.selectbox(key="target_subject_id").set_value("SUBJECT_X").run()
+    app.selectbox(key="what_if_subject").set_value("SUBJECT_C").run()
+
+    def click(label):
+        next(button for button in app.button if button.label == label).click().run()
+        assert not app.exception
+
+    def ask(intent, question, *subjects):
+        llm.route(intent, *subjects)
+        app.chat_input(key="chat_question").set_value(question).run()
+        assert not app.exception
+        answer = app.session_state.chat_turns[-1][1]
+        with open_repository() as repository:
+            for source in answer.source_ids:
+                assert repository.get_source_ref(source).source_id == source
+        return answer
+
+    click("Preview")
+    assert llm.calls == 0
+    assert app.session_state.profile == profile
+    answer = ask("eligibility", "Can I take TEST-X?", "TEST-X")
+    assert "**eligible**" in answer.answer and CATALOG in answer.source_ids
+    answer = ask("recommendation", "What can I take next?")
+    assert "Semester 2 in 2026/27" in answer.answer
+    assert "TEST-X" in answer.answer and CATALOG in answer.source_ids
+
+    click("Cancel")
+    assert app.session_state.profile == profile
+    assert not app.error
+    click("Preview")
+    app.number_input(key="credit_cap_input").set_value(12.0).run()
+    click("Apply")
+    assert app.session_state.profile.completed_subject_ids == ["SUBJECT_A", "SUBJECT_C"]
+    assert app.session_state.what_if_preview.result.plan_report.credit_cap == 12
+    assert llm.calls == 2
+    click("Apply")
+    assert app.session_state.profile.completed_subject_ids == ["SUBJECT_A"]
+    assert app.session_state.profile.selected_subject_ids == ["SUBJECT_X"]
+    assert app.session_state.profile.max_credits == 12
+    assert any("unmet prerequisite" in item.value for item in app.error)
+    assert llm.calls == 2
+
+    answer = ask("eligibility", "Can I take TEST-X?", "TEST-X")
+    assert "**ineligible**" in answer.answer and "TEST-C" in answer.answer
+    assert CATALOG in answer.source_ids
+    assert "TEST-X" not in ask("recommendation", "What can I take next?").answer
+    assert llm.calls == 4
 
 
 @pytest.mark.parametrize(

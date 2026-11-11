@@ -28,6 +28,22 @@ from .repository import (
 )
 
 
+ELIGIBILITY_REASON_TEXT = {
+    "subject_unknown": "The subject is missing from the catalogue.",
+    "subject_version_missing": "The subject has no record for the target academic year.",
+    "subject_rule_missing": "There is no rule record for the target academic year.",
+    "subject_rule_unverified": "The rule record has not been verified.",
+    "prerequisite_unrecorded": "Pre-requisite information has not been verified.",
+    "exclusion_unrecorded": "Exclusion information has not been verified.",
+    "corequisite_unrecorded": "Co-requisite information has not been verified.",
+    "prerequisite_missing": "At least one required pre-requisite condition is unmet.",
+    "prerequisite_condition_unverified": "An unverified condition may affect the pre-requisite result.",
+    "exclusion_conflict": "A completed or planned subject conflicts with this target.",
+    "corequisite_conditions_unsupported": "The recorded Co-requisite cannot be verified from this profile.",
+    "requirements_satisfied": "The verified subject-level requirements are satisfied.",
+}
+
+
 def check_eligibility(subject_id: str, profile: StudentProfile) -> EligibilityReport:
     """Check a stable subject ID. Resolve display codes via src.resolver first."""
     year = target_academic_year(profile)

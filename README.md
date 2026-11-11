@@ -115,3 +115,11 @@ STUDYMATE_DB_PATH=data/generated/studymate.review.sqlite3 python -m streamlit ru
 | 专业相关性 | 15% | 只读取同专业同入学年已核验规则的 `requirements.relevant_subject_ids`。该完整名单中的科目得满分。复核库当前缺少此规则，显示未知。 |
 
 无偏好、已核验未匹配及证据未知的项均得 0 分，理由分别显示，权重保持固定。各项的加权得分保留六位小数。同分按规范化的课程代码、稳定科目 ID 升序排列。
+
+## What-if 与页面 Chatbot
+
+用合成库启动页面。在侧栏选中已修的 TEST-A 和 TEST-C，选择 TEST-X 为目标课，再将它加入计划。进入 **What-if**，选择 **Remove a completed subject** 和 TEST-C，点击 **Preview**。可看到 TEST-X 的资格变为 Ineligible、退出主推荐、先修图显示 TEST-C 未满足，预览计划仍列出 TEST-X。点 **Cancel** 丢弃预览，再预览一次并点 **Apply**，确认侧栏、先修图、主推荐和计划一起更新。
+
+用复核库启动页面，将 DSAI1102 和 AMA1707 加入计划。在 **What-if** 选择 **Adjust the credit cap**，将拟议上限设为 3，预览会显示两门合计 6 学分，超出上限。分别尝试 **Cancel** 和 **Apply**。如果预览后编辑了档案或切换了目标课，第一次点击 **Apply** 会刷新预览，再点一次才应用。
+
+使用上文的 LLM 环境变量启动 Streamlit。在 **Chatbot** 提交 `Can I take TEST-X?` 或 `What can I take next?`，展开 **Answer sources** 查看来源。可在预览移除 TEST-C 期间和 Apply 后分别提问，核对资格和推荐如何随已确认档案变化。

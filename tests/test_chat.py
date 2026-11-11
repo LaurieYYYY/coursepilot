@@ -118,6 +118,45 @@ def test_eligibility_route_resolves_alias_and_checks_the_exact_year(profile, llm
     assert profile.target_term == "2026/27-S2"
 
 
+def test_recommendations_use_explicit_term_over_profile_and_llm(profile, llm):
+    llm.route("recommendation", academic_year="2025/26", semesters=["S2"])
+    answer = chat.run_chat("What can I take in Semester 1 in 2026/27?", profile, [])
+
+    assert "Semester 1 in 2026/27" in answer.answer
+    assert "TEST-X" not in answer.answer
+    assert answer.tool_results == []
+    assert answer.source_ids == []
+    assert profile.target_term == "2026/27-S2"
+
+
+@pytest.mark.parametrize(
+    "question, term, codes, sources",
+    [
+        ("What can I take next?", "Semester 2 in 2026/27", {"TEST-A", "TEST-X"}, {CATALOG, "TEST_SOURCE_S2"}),
+        ("What can I take in Semester 1?", "Semester 1 in 2026/27", {"TEST-A"}, {CATALOG, "TEST_SOURCE_S1"}),
+        ("What can I take in 2025/26?", "Semester 2 in 2025/26", set(), set()),
+    ],
+)
+def test_recommendations_default_unspecified_term_fields(profile, llm, question, term, codes, sources):
+    profile.completed_subject_ids = ["SUBJECT_B", "SUBJECT_C"]
+    llm.route("recommendation")
+    answer = chat.run_chat(question, profile, [])
+
+    assert term in answer.answer
+    assert {item.code for item in answer.tool_results} == codes
+    assert set(answer.source_ids) == sources
+    assert profile.target_term == "2026/27-S2"
+
+
+def test_recommendations_request_one_semester_when_multiple_are_mentioned(profile, llm):
+    llm.route("recommendation", semesters=["S2"])
+    answer = chat.run_chat("What can I take in Semesters 1 and 2?", profile, [])
+
+    assert answer.needs_clarification
+    assert "one semester" in answer.answer
+    assert not answer.tool_results
+
+
 def test_streamlit_chat_uses_confirmed_profile_through_preview_cancel_and_apply(profile, llm):
     from streamlit.testing.v1 import AppTest
 

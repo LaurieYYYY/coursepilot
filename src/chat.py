@@ -33,8 +33,9 @@ Return a JSON object with these keys:
   Use comparison for comparing assessment schemes and offering for published
   offering schedules. Use eligibility for questions such as "Can I take X?"
   or "Do I meet the prerequisites for X?". Use recommendation for requests
-  such as "What can I take next?" about courses to consider for the profile's
-  target term. Use unsupported for other requests, including profile edits.
+  such as "What can I take next?" about courses to consider for the requested
+  term or the profile's target term. Use unsupported for other requests,
+  including profile edits.
 - subjects: up to 8 subject codes or title phrases, in the order requested.
   Copy the user's wording. Never correct codes, infer old-code mappings, or invent
   subjects. Use earlier turns only when the current question omits the subject.
@@ -235,17 +236,23 @@ def run_chat(message: str, profile: StudentProfile, history: list[ChatMessage]) 
             "check subject eligibility, and recommend courses for your target term.", [],
         )])
 
-    if route.intent in {"eligibility", "recommendation"}:
-        try:
-            _, profile_semester = target_academic_term(profile)
-        except ValueError:
-            return _response([("Set a target term in your profile to use course planning.", [])], clarify=True)
-        if route.intent == "recommendation":
-            return _recommendation_response(profile)
-
     # A model can normalize an explicitly mentioned starting year, but cannot supply a default.
     if year is None and route.academic_year and re.search(rf"\b{route.academic_year[:4]}\b", message):
         year = route.academic_year
+    requested = requested or list(dict.fromkeys(route.semesters))
+
+    if route.intent in {"eligibility", "recommendation"}:
+        try:
+            profile_year, profile_semester = target_academic_term(profile)
+        except ValueError:
+            return _response([("Set a target term in your profile to use course planning.", [])], clarify=True)
+        if route.intent == "recommendation":
+            if len(requested) > 1:
+                return _response([("Which one semester would you like recommendations for?", [])], clarify=True)
+            semester = requested[0] if requested else profile_semester
+            term = f"{year or profile_year}-{semester}"
+            return _recommendation_response(profile.model_copy(update={"target_term": term}))
+
     lines: list[SourcedLine] = []
     if year is None:
         try:
@@ -254,7 +261,6 @@ def run_chat(message: str, profile: StudentProfile, history: list[ChatMessage]) 
             return _response([("Please specify the academic year in YYYY/YY format.", [])], clarify=True)
         lines.append((f"I'm using {year}, the academic year of your profile's target term.", []))
 
-    requested = requested or list(dict.fromkeys(route.semesters))
     clarify = False
     answered: set[str] = set()
     tool_results: list[ToolResult] = []

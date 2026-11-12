@@ -57,7 +57,7 @@ Streamlit 首个会话启动时从 `data/public/*.json` 构建正式库，同一
 
 [Community Cloud 入口与设置](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) · [Secrets 与环境变量](https://docs.streamlit.io/develop/concepts/connections/secrets-management)
 
-当前正式数据待签核。可按下文启动本地库，或查阅 [评估记录](docs/evaluation.md) 和 [demo 数据签核清单](docs/demo-data-review.md)。
+正式 demo 数据已签核。默认入口使用 `data/public/demo_subjects.json`。参见 [评估记录](docs/evaluation.md) 和 [demo 数据签核清单](docs/demo-data-review.md)。
 
 ## 试查与回查来源
 

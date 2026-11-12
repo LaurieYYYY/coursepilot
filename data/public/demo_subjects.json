@@ -1,0 +1,660 @@
+{
+  "subject_versions": [
+    {
+      "subject_id": "sm-019",
+      "academic_year": "2026/27",
+      "code": "AMA1100",
+      "title": "Basic Mathematics - An Introduction to Algebra and Differential Calculus",
+      "offering_department": "AMA",
+      "credits": 2,
+      "source_ids": [
+        "SDF_AMA1100",
+        "AMA_OFFER_AMA1100"
+      ],
+      "verification_status": "verified"
+    },
+    {
+      "subject_id": "sm-003",
+      "academic_year": "2024/25",
+      "code": "AMA1611",
+      "title": "Data Analytics Fundamentals",
+      "offering_department": "AMA",
+      "credits": 3,
+      "source_ids": [
+        "SDF_AMA1611",
+        "ME_SDF_AMA1611_2024_25"
+      ],
+      "verification_status": "verified"
+    },
+    {
+      "subject_id": "sm-028",
+      "academic_year": "2026/27",
+      "code": "AMA1707",
+      "title": "Introduction to Calculus",
+      "offering_department": "AMA",
+      "credits": 3,
+      "source_ids": [
+        "SDF_AMA1707",
+        "AMA_OFFER_AMA1707"
+      ],
+      "verification_status": "verified"
+    },
+    {
+      "subject_id": "sm-001",
+      "academic_year": "2026/27",
+      "code": "AMA3602",
+      "title": "Applied Linear Models",
+      "offering_department": "AMA",
+      "credits": 3,
+      "source_ids": [
+        "SDF_AMA3602",
+        "AMA_OFFER_AMA3602"
+      ],
+      "verification_status": "verified"
+    },
+    {
+      "subject_id": "sm-003",
+      "academic_year": "2026/27",
+      "code": "DSAI1102",
+      "title": "Data Analytics Fundamentals",
+      "offering_department": "DSAI",
+      "credits": 3,
+      "source_ids": [
+        "SDF_DSAI1102",
+        "DSAI_OFFER_DSAI1102"
+      ],
+      "verification_status": "verified"
+    }
+  ],
+  "subject_rules": [
+    {
+      "subject_id": "sm-019",
+      "academic_year": "2026/27",
+      "prerequisite_expr": {
+        "all": []
+      },
+      "corequisite_expr": {
+        "all": []
+      },
+      "exclusion_expr": {
+        "all": []
+      },
+      "source_ids": [
+        "SDF_RULE_AMA1100",
+        "AMA_OFFER_AMA1100"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-028",
+      "academic_year": "2026/27",
+      "prerequisite_expr": {
+        "all": []
+      },
+      "corequisite_expr": {
+        "all": []
+      },
+      "exclusion_expr": {
+        "any": [
+          {
+            "course": "sm-010"
+          },
+          {
+            "course": "sm-042"
+          },
+          {
+            "course": "sm-020"
+          },
+          {
+            "course": "sm-043"
+          },
+          {
+            "course": "sm-021"
+          },
+          {
+            "course": "sm-023"
+          },
+          {
+            "course": "sm-026"
+          }
+        ]
+      },
+      "source_ids": [
+        "SDF_RULE_AMA1707",
+        "AMA_OFFER_AMA1707"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-001",
+      "academic_year": "2026/27",
+      "prerequisite_expr": {
+        "all": [
+          {
+            "any": [
+              {
+                "course": "sm-005"
+              },
+              {
+                "course": "sm-006"
+              },
+              {
+                "course": "sm-003"
+              },
+              {
+                "course": "sm-007"
+              },
+              {
+                "course": "sm-008"
+              },
+              {
+                "course": "sm-009"
+              }
+            ]
+          },
+          {
+            "any": [
+              {
+                "course": "sm-010"
+              },
+              {
+                "course": "sm-011"
+              },
+              {
+                "course": "sm-004"
+              },
+              {
+                "course": "sm-012"
+              },
+              {
+                "course": "sm-013"
+              },
+              {
+                "course": "sm-014"
+              },
+              {
+                "course": "sm-015"
+              }
+            ]
+          }
+        ]
+      },
+      "corequisite_expr": null,
+      "exclusion_expr": {
+        "any": [
+          {
+            "course": "sm-016"
+          },
+          {
+            "course": "sm-017"
+          },
+          {
+            "course": "sm-018"
+          }
+        ]
+      },
+      "source_ids": [
+        "SDF_RULE_AMA3602",
+        "AMA_OFFER_AMA3602"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-003",
+      "academic_year": "2026/27",
+      "prerequisite_expr": {
+        "all": []
+      },
+      "corequisite_expr": {
+        "all": []
+      },
+      "exclusion_expr": {
+        "all": []
+      },
+      "source_ids": [
+        "SDF_RULE_DSAI1102",
+        "DSAI_OFFER_DSAI1102"
+      ],
+      "verified": true
+    }
+  ],
+  "subject_contents": [
+    {
+      "subject_id": "sm-028",
+      "academic_year": "2026/27",
+      "summary_en": "Reviews elementary functions and introduces derivatives, optimization, approximation and integration, with growth, decay and differential-equation examples from chemical and life sciences.",
+      "topic_tags": [
+        "elementary_functions",
+        "differential_calculus",
+        "integral_calculus",
+        "differential_equations"
+      ],
+      "source_ids": [
+        "SDF_CONTENT_AMA1707",
+        "AMA_OFFER_AMA1707"
+      ]
+    },
+    {
+      "subject_id": "sm-003",
+      "academic_year": "2026/27",
+      "summary_en": "Introduces data collection, cleaning and exploratory summaries in R or Python, followed by probability, confidence intervals and hypothesis tests.",
+      "topic_tags": [
+        "data_preparation",
+        "data_visualization",
+        "descriptive_statistics",
+        "probability_distributions",
+        "statistical_estimation",
+        "hypothesis_testing"
+      ],
+      "source_ids": [
+        "SDF_CONTENT_DSAI1102",
+        "DSAI_OFFER_DSAI1102"
+      ]
+    }
+  ],
+  "assessments": [
+    {
+      "subject_id": "sm-001",
+      "academic_year": "2026/27",
+      "components": [
+        {
+          "type": "Computer Assignments",
+          "weight_pct": 20
+        },
+        {
+          "type": "Test",
+          "weight_pct": 20
+        },
+        {
+          "type": "Examination",
+          "weight_pct": 60
+        }
+      ],
+      "source_ids": [
+        "SDF_ASSESS_AMA3602",
+        "AMA_OFFER_AMA3602"
+      ]
+    }
+  ],
+  "offerings": [
+    {
+      "subject_id": "sm-019",
+      "academic_year": "2026/27",
+      "semester": "S1",
+      "status": "offered",
+      "source_ids": [
+        "AMA_OFFER_AMA1100"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-028",
+      "academic_year": "2026/27",
+      "semester": "S1",
+      "status": "offered",
+      "source_ids": [
+        "AMA_OFFER_AMA1707"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-028",
+      "academic_year": "2026/27",
+      "semester": "S2",
+      "status": "offered",
+      "source_ids": [
+        "AMA_OFFER_AMA1707"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-001",
+      "academic_year": "2026/27",
+      "semester": "S1",
+      "status": "offered",
+      "source_ids": [
+        "AMA_OFFER_AMA3602"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-001",
+      "academic_year": "2026/27",
+      "semester": "S2",
+      "status": "offered",
+      "source_ids": [
+        "AMA_OFFER_AMA3602"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-003",
+      "academic_year": "2026/27",
+      "semester": "S1",
+      "status": "offered",
+      "source_ids": [
+        "DSAI_OFFER_DSAI1102"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-003",
+      "academic_year": "2026/27",
+      "semester": "S2",
+      "status": "offered",
+      "source_ids": [
+        "DSAI_OFFER_DSAI1102"
+      ],
+      "verified": true
+    }
+  ],
+  "subject_aliases": [
+    {
+      "from_code": "AMA1611",
+      "to_subject_id": "sm-003",
+      "relation_type": "previous_code",
+      "effective_year": "2025/26",
+      "source_ids": [
+        "DSAI_PREVIOUS_AMA1611",
+        "ME_RECODE_AMA1611_2025_26"
+      ],
+      "verified": true
+    }
+  ],
+  "subjects": [
+    {
+      "subject_id": "sm-001",
+      "canonical_title": "Applied Linear Models"
+    },
+    {
+      "subject_id": "sm-003",
+      "canonical_title": "Data Analytics Fundamentals"
+    },
+    {
+      "subject_id": "sm-004",
+      "canonical_title": "Basic Mathematics II – Calculus and Linear algebra",
+      "reference_code": "AMA1120"
+    },
+    {
+      "subject_id": "sm-005",
+      "canonical_title": "Introduction to Statistics for Business",
+      "reference_code": "AMA1501"
+    },
+    {
+      "subject_id": "sm-006",
+      "canonical_title": "Introduction to Statistics",
+      "reference_code": "AMA1602"
+    },
+    {
+      "subject_id": "sm-007",
+      "canonical_title": "Quantitative Skills and Experimental Design for Scientists",
+      "reference_code": "AMA1616"
+    },
+    {
+      "subject_id": "sm-008",
+      "canonical_title": "Principles of Data Science",
+      "reference_code": "DSAI1103"
+    },
+    {
+      "subject_id": "sm-009",
+      "canonical_title": "Introduction to Statistics",
+      "reference_code": "AMA2634"
+    },
+    {
+      "subject_id": "sm-010",
+      "canonical_title": "Calculus and Linear Algebra",
+      "reference_code": "AMA1007"
+    },
+    {
+      "subject_id": "sm-011",
+      "canonical_title": "Linear Algebra",
+      "reference_code": "AMA1751"
+    },
+    {
+      "subject_id": "sm-012",
+      "canonical_title": "Mathematics I",
+      "reference_code": "AMA2111"
+    },
+    {
+      "subject_id": "sm-013",
+      "canonical_title": "Mathematics for Engineers",
+      "reference_code": "AMA2131"
+    },
+    {
+      "subject_id": "sm-014",
+      "canonical_title": "Applied Mathematics II",
+      "reference_code": "AMA2512"
+    },
+    {
+      "subject_id": "sm-015",
+      "canonical_title": "Engineering Mathematics",
+      "reference_code": "AMA290"
+    },
+    {
+      "subject_id": "sm-016",
+      "canonical_title": "Applied Statistical Methods",
+      "reference_code": "AMA2631"
+    },
+    {
+      "subject_id": "sm-017",
+      "canonical_title": "Applied Statistical Methods",
+      "reference_code": "AMA2631A"
+    },
+    {
+      "subject_id": "sm-018",
+      "canonical_title": "Applied Linear Models for Finance Analytics",
+      "reference_code": "AMA2602"
+    },
+    {
+      "subject_id": "sm-019",
+      "canonical_title": "Basic Mathematics - An Introduction to Algebra and Differential Calculus"
+    },
+    {
+      "subject_id": "sm-020",
+      "canonical_title": "Basic Mathematics I – Calculus and Probability & Statistics",
+      "reference_code": "AMA1110"
+    },
+    {
+      "subject_id": "sm-021",
+      "canonical_title": "Calculus",
+      "reference_code": "AMA1131"
+    },
+    {
+      "subject_id": "sm-023",
+      "canonical_title": "Foundation Mathematics for Accounting and Finance",
+      "reference_code": "AMA1500"
+    },
+    {
+      "subject_id": "sm-026",
+      "canonical_title": "Calculus",
+      "reference_code": "AMA1702"
+    },
+    {
+      "subject_id": "sm-028",
+      "canonical_title": "Introduction to Calculus"
+    },
+    {
+      "subject_id": "sm-042",
+      "canonical_title": "Calculus and Linear Algebra",
+      "reference_code": "AMA10071"
+    },
+    {
+      "subject_id": "sm-043",
+      "canonical_title": "Calculus for Engineers",
+      "reference_code": "AMA1130"
+    }
+  ],
+  "source_refs": [
+    {
+      "source_id": "SDF_AMA3602",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA3602.pdf",
+      "document_title": "PolyU AMA Subject Description Form — AMA3602",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Subject Code / Subject Title / Credit Value / Level. June 2026; PDF creation 2026-06-15.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "AMA_OFFER_AMA3602",
+      "url_or_document": "https://www.polyu.edu.hk/ama/study/subject-library/",
+      "document_title": "PolyU AMA Subject Library",
+      "academic_year": "2026/27",
+      "page_or_section": "Level 3 subjects → Availability for 2026/27 → data row 8, AMA3602. Semester listing: Sem 1 & Sem 2. Tentative schedule. The row links the matching SDF.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "DSAI_OFFER_DSAI1102",
+      "url_or_document": "https://www.polyu.edu.hk/dsai/study/subjects-on-offer/",
+      "document_title": "PolyU DSAI Subjects on Offer",
+      "academic_year": "2026/27",
+      "page_or_section": "2026/27 Academic Year → data row 2, DSAI1102. Semester listing: Yes / Yes / 空白. Tentative schedule. The row links the matching SDF.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "DSAI_PREVIOUS_AMA1611",
+      "url_or_document": "https://www.polyu.edu.hk/dsai/study/subjects-on-offer/",
+      "document_title": "PolyU DSAI Subjects on Offer",
+      "academic_year": "2026/27",
+      "page_or_section": "2026/27 Academic Year → DSAI1102 row → Previous Subject Code (AMA1611).",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "ME_RECODE_AMA1611_2025_26",
+      "url_or_document": "https://www.polyu.edu.hk/me/-/media/department/me/content/study/programme-documents/43499-beng-hons-scheme-in-mechanical-engineering/43499-prd-2024ver2-2026apr.pdf?hash=EFC7A6A4E42FC5CD3820C71D3F2B39E4&rev=21116ea466154f51a5a0d305b0457498",
+      "document_title": "PolyU ME 43499 PRD (2024/25 cohort), AIDA Supplement",
+      "academic_year": "2025/26",
+      "page_or_section": "PDF p. 69, after printed p. A-59; 2025/26 recoding table, AMA1611 → DSAI1102 row.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_AMA1611",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1611.pdf",
+      "document_title": "PolyU AMA Subject Description Form — AMA1611",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Subject Code / Subject Title / Credit Value / Level. Last update: Jul 2021; PDF creation 2022-07-21.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "ME_SDF_AMA1611_2024_25",
+      "url_or_document": "https://www.polyu.edu.hk/me/-/media/department/me/content/study/programme-documents/43499-beng-hons-scheme-in-mechanical-engineering/43499-prd-2024ver2-2026apr.pdf?hash=EFC7A6A4E42FC5CD3820C71D3F2B39E4&rev=21116ea466154f51a5a0d305b0457498",
+      "document_title": "PolyU ME 43499 PRD 2024/25 — AMA1611",
+      "academic_year": "2024/25",
+      "page_or_section": "Part B printed pp. B-26–B-28 (PDF pp. 102–104); AMA1611 SDF identity, rules and assessment. Synopsis on B-26–B-27.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_AMA1100",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1100.pdf",
+      "document_title": "PolyU AMA Subject Description Form — AMA1100",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Subject Code / Subject Title / Credit Value / Level. Last update: August 2020; PDF creation 2019-08-22.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_RULE_AMA1100",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1100.pdf#page=1",
+      "document_title": "AMA1100 — SDF restrictions",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Pre-requisite / Co-requisite / Exclusion rows and their heading scope.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "AMA_OFFER_AMA1100",
+      "url_or_document": "https://www.polyu.edu.hk/ama/study/subject-library/",
+      "document_title": "PolyU AMA Subject Library",
+      "academic_year": "2026/27",
+      "page_or_section": "Level 1 subjects → Availability for 2026/27 → data row 1, AMA1100. Semester listing: Sem 1. Tentative schedule. The row links the matching SDF.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_AMA1707",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1707.pdf",
+      "document_title": "PolyU AMA Subject Description Form — AMA1707",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Subject Code / Subject Title / Credit Value / Level. March 2023; PDF creation 2023-10-17.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_CONTENT_AMA1707",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1707.pdf#page=1",
+      "document_title": "AMA1707 — Subject Synopsis / Indicative Syllabus",
+      "academic_year": "unknown",
+      "page_or_section": "pp. 1–2 Subject Synopsis / Indicative Syllabus.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_RULE_AMA1707",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1707.pdf#page=1",
+      "document_title": "AMA1707 — SDF restrictions",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Pre-requisite / Co-requisite / Exclusion rows and their heading scope.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "AMA_OFFER_AMA1707",
+      "url_or_document": "https://www.polyu.edu.hk/ama/study/subject-library/",
+      "document_title": "PolyU AMA Subject Library",
+      "academic_year": "2026/27",
+      "page_or_section": "Level 1 subjects → Availability for 2026/27 → data row 13, AMA1707. Semester listing: Sem 1 & Sem 2. Tentative schedule. The row links the matching SDF.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_ASSESS_AMA3602",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA3602.pdf#page=3",
+      "document_title": "AMA3602 — Assessment Methods",
+      "academic_year": "unknown",
+      "page_or_section": "p. 3 Assessment Methods in Alignment with Intended Learning Outcomes, assessment table.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_RULE_AMA3602",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA3602.pdf#page=1",
+      "document_title": "AMA3602 — SDF restrictions",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Pre-requisite / Co-requisite / Exclusion rows and their heading scope.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_DSAI1102",
+      "url_or_document": "https://www.polyu.edu.hk/dsai/-/media/department/dsai/programme/sdfs/dsai1102.pdf?rev=e2f47963151b406cadaf0c4351bee146&hash=AE0EB55D02EC25386BBE91A965211C9C",
+      "document_title": "PolyU DSAI Subject Description Form — DSAI1102",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Subject Code / Subject Title / Credit Value / Level. 未印日期; PDF creation 2026-07-03.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_CONTENT_DSAI1102",
+      "url_or_document": "https://www.polyu.edu.hk/dsai/-/media/department/dsai/programme/sdfs/dsai1102.pdf?rev=e2f47963151b406cadaf0c4351bee146&hash=AE0EB55D02EC25386BBE91A965211C9C#page=1",
+      "document_title": "DSAI1102 — Subject Synopsis / Indicative Syllabus",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Subject Synopsis / Indicative Syllabus.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_RULE_DSAI1102",
+      "url_or_document": "https://www.polyu.edu.hk/dsai/-/media/department/dsai/programme/sdfs/dsai1102.pdf?rev=e2f47963151b406cadaf0c4351bee146&hash=AE0EB55D02EC25386BBE91A965211C9C#page=1",
+      "document_title": "DSAI1102 — SDF restrictions",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Pre-requisite / Co-requisite / Exclusion rows and their heading scope.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    }
+  ]
+}

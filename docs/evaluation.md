@@ -6,8 +6,8 @@
 | --- | ---: | --- |
 | 自动测试 | 167 / 167 | `python -m pytest -q`。在现有 Python 3.13.9 / Streamlit 1.51.0 和干净 checkout 的 Python 3.12.4 / Streamlit 1.67.0 均通过。 |
 | 浏览器操作 | 13 / 13 | 本机 Chrome 与 Streamlit 1.51.0。Chatbot 使用本机 Chat Completions 测试端点，应用实际运行 SQLite 查询、规则、推荐、状态更新及来源展示。 |
-| 真实 DeepSeek | 0 / 6 | 6 个用例待跑。运行环境缺 `STUDYMATE_LLM_API_KEY`。 |
-| 干净 checkout / 部署验证 | 6 / 8 | 6 个本地用例通过。正式数据构建和 Community Cloud 验收待跑。 |
+| 真实 DeepSeek | 6 / 6 | 2026-11-12 使用 `deepseek-flash` 通过复核库的四个 CLI 用例和合成库的两个 Streamlit 用例。 |
+| 干净 checkout / 部署验证 | 7 / 8 | 7 个本地用例通过。Community Cloud 验收待跑。 |
 
 ## 自动测试
 
@@ -94,7 +94,7 @@ PY
 
 ## 真实 LLM 试跑
 
-本轮检测到 **密钥未配置**。以下为待跑用例和判定条件。准备密钥后，在同一终端设置 `STUDYMATE_LLM_API_KEY` 并运行。
+2026-11-12 在已配置密钥的本地终端运行 L01–L04，再用同一终端启动 Streamlit 运行 L05–L06。按用户回传的 CLI 和页面实际回答核对结果与来源 ID。
 
 ```sh
 export STUDYMATE_LLM_URL=https://api.deepseek.com/chat/completions
@@ -109,12 +109,12 @@ STUDYMATE_DB_PATH=data/generated/studymate.synthetic.sqlite3 python -m streamlit
 
 | 用例 | 输入 | 预期及来源 | 实际 |
 | --- | --- | --- | --- |
-| L01 | B01 的历史课号问题 | AMA1611、2024/25、3 学分与历史 SDF/PRD | 待跑 |
-| L02 | B02 的改码问题 | DSAI1102、2026/27、3 学分与改码证据 | 待跑 |
-| L03 | B03 的考核问题 | 20%、20%、60% 与 AMA3602 SDF p. 3 | 待跑 |
-| L04 | B04 的不存在课号问题 | 明确查无 AMA9999，无引用 | 待跑 |
-| L05 | 在合成库页面按 B12 提问 | S1 无候选，S2 的 TEST-X 有 fixture 来源 | 待跑 |
-| L06 | 在合成库页面按 B13 提问 | 预览与 Cancel 后 Eligible，Apply 后缺 TEST-C，有 fixture 来源 | 待跑 |
+| L01 | B01 的历史课号问题 | AMA1611、2024/25、3 学分与历史 SDF/PRD | 通过。返回 AMA1611、2024/25、3 学分，引用 `SDF_AMA1611`、`ME_SDF_AMA1611_2024_25`。 |
+| L02 | B02 的改码问题 | DSAI1102、2026/27、3 学分与改码证据 | 通过。明确显示 AMA1611 解析至 DSAI1102，并返回 3 学分。改码引用包括 `DSAI_PREVIOUS_AMA1611`、`ME_RECODE_AMA1611_2025_26`，当前科目引用包括 `SDF_DSAI1102`。 |
+| L03 | B03 的考核问题 | 20%、20%、60% 与 AMA3602 SDF p. 3 | 通过。Computer Assignments 20%、Test 20%、Examination 60%，引用 `SDF_ASSESS_AMA3602` 和 `AMA_OFFER_AMA3602`。 |
+| L04 | B04 的不存在课号问题 | 明确查无 AMA9999，无引用 | 通过。回答查无 AMA9999 在 2026/27 的科目资料，无引用。 |
+| L05 | 在合成库页面按 B12 提问 | S1 无候选，S2 的 TEST-X 有 fixture 来源 | 通过。首答明确 2026/27 Semester 1 无符合条件的科目，追问回到档案的 2026/27-S2，推荐 TEST-X 并引用 `TEST_SOURCE_CATALOG`。 |
+| L06 | 在合成库页面按 B13 提问 | 预览与 Cancel 后 Eligible，Apply 后缺 TEST-C，有 fixture 来源 | 通过。三个回答依次为 Eligible、Eligible、Ineligible，最后一答明确缺 TEST-C。三答均引用 `TEST_SOURCE_CATALOG`。 |
 
 ## 干净 checkout 与部署
 
@@ -126,8 +126,8 @@ STUDYMATE_DB_PATH=data/generated/studymate.synthetic.sqlite3 python -m streamlit
 | D04 | 在临时 clone 的 `data/public/` 放一份由合成 fixture 取出实体集合的测试 JSON，执行默认导入 | 正式导入路径可校验并重建 | 通过。17 条测试记录；临时输入已移除 |
 | D05 | 同一临时 clone，删除生成库，使用根目录 `app.py` 启动，打开浏览器 | 首会话自行建库并显示页面，根级 Secrets 能供客户端使用 | 通过。SQLite 完整性和外键检查通过，页面可查询 TEST-X；本地 HTTP 测试端点验证了 URL、模型和 Bearer token |
 | D06 | 结束 D05 的进程，保留 SQLite，重新启动并打开浏览器 | 重启后从随仓库数据建库并继续提供服务 | 通过。SQLite 检查和 TEST-X 英文问答均通过 |
-| D07 | 用已签核的真实 JSON 执行默认导入 | 生成正式库，逐项可回查 | 待跑。正式目录缺失；临时 64 条候选集已通过导入、SQLite 检查、旧码解析、AMA3602 图和 S1/S2 推荐服务检查 |
-| D08 | 配置 GitHub 和 Cloud Secrets，在部署地址验证并重启 | 四步 demo 和重启通过 | 待跑。当前无 Git remote、已发布数据、Cloud Secrets 或部署 URL |
+| D07 | 用已签核的真实 JSON 执行默认导入 | 生成正式库，逐项可回查 | 通过。2026-11-12 从 `data/public/demo_subjects.json` 导入 64 条。在只加入该正式 JSON 的干净代码副本中，默认 Streamlit 首会话与进程重启均建库成功，SQLite 完整性和外键检查、旧码解析与来源检查通过。全量 pytest 167 项通过。 |
+| D08 | 配置 GitHub 和 Cloud Secrets，在部署地址验证并重启 | 四步 demo 和重启通过 | 待跑。正式数据已就绪，等待 GitHub remote 和 Community Cloud 部署。 |
 
 重跑 D04–D06 时只在临时 checkout 放测试 JSON。以合成 fixture 为输入，仅保留 `subjects`、`subject_versions`、`subject_aliases`、`subject_rules`、`assessments`、`offerings` 和 `source_refs`。D05 使用 [.streamlit/secrets.toml 的顶层字段](https://docs.streamlit.io/develop/concepts/connections/secrets-management) 指向本机测试端点。冷启动检查要打开页面，应用脚本由首个会话触发。
 

@@ -6,6 +6,7 @@ from urllib.error import HTTPError, URLError
 
 import pytest
 
+from chat_plans import single_action
 from scripts.chat import main
 from scripts.import_sqlite import build_database
 from src import chat
@@ -59,16 +60,16 @@ def catalog(tmp_path, monkeypatch):
 class FakeLLM:
     def __init__(self):
         self.output = ""
-        self.messages = []
+        self.requests = []
         self.calls = 0
 
     def complete(self, messages):
         self.calls += 1
-        self.messages = messages
+        self.requests.append(messages)
         return self.output
 
     def route(self, intent, *subjects, **parameters):
-        self.output = json.dumps({"intent": intent, "subjects": subjects, **parameters})
+        self.output = single_action(intent, *subjects, **parameters)
 
 
 @pytest.fixture
@@ -118,6 +119,64 @@ def test_eligibility_route_resolves_alias_and_checks_the_exact_year(profile, llm
     assert profile.target_term == "2026/27-S2"
 
 
+def test_prerequisite_followup_explains_unsatisfied_groups(profile, llm):
+    profile.completed_subject_ids = []
+    history = [ChatMessage(role="user", content="Can I take TEST-X in 2026/27 S2?")]
+    llm.route("prerequisites", "TEST-X")
+
+    response = chat.run_chat("Which subjects I need to take?", profile, history)
+
+    assert "For TEST-X in 2026/27, you still need to satisfy each item below." in response.answer
+    assert "- one of (TEST-A, TEST-B)\n- TEST-C" in response.answer
+    assert response.source_ids == [CATALOG]
+
+
+@pytest.mark.parametrize(
+    "assumptions, status",
+    [(["TEST-A"], "ineligible"), (["TEST-A", "TEST-C"], "eligible")],
+)
+def test_hypothetical_completion_checks_only_the_target(profile, llm, assumptions, status):
+    profile.completed_subject_ids = []
+    completed = " and ".join(assumptions)
+    llm.route("hypothetical_eligibility", "TEST-X", completed_subjects=assumptions)
+
+    response = chat.run_chat(f"After I take {completed}, can I take TEST-X?", profile, [])
+
+    report, = response.tool_results
+    assert (report.subject_id, report.status) == ("SUBJECT_X", status)
+    assert "If you complete TEST-A" in response.answer
+    assert "one of (TEST-A, TEST-B)" not in response.answer
+    assert report.missing_prerequisites == (["SUBJECT_C"] if status == "ineligible" else [])
+    assert profile.completed_subject_ids == []
+    assert response.source_ids == [CATALOG]
+
+
+def test_hypothetical_completion_rejects_an_unmentioned_assumption(profile, llm):
+    llm.route("hypothetical_eligibility", "TEST-X", completed_subjects=["TEST-B"])
+    history = [ChatMessage(role="user", content="Is TEST-B offered this year?")]
+
+    response = chat.run_chat("After I take TEST-C, can I take TEST-X?", profile, history)
+
+    assert response.needs_clarification
+    assert response.tool_results is None
+
+
+def test_hypothetical_completion_can_use_a_rule_only_code_and_a_historical_target(catalog, profile, llm):
+    payload, build = catalog
+    payload["subject_versions"] = [row for row in payload["subject_versions"] if row["code"] != "TEST-C"]
+    next(row for row in payload["subjects"] if row["subject_id"] == "SUBJECT_C")["reference_code"] = "TEST-C"
+    build()
+    profile.completed_subject_ids = ["SUBJECT_A"]
+    llm.route("hypothetical_eligibility", "TEST-X", completed_subjects=["TEST-C"])
+    history = [ChatMessage(role="user", content="Can I take TEST-X?")]
+
+    response = chat.run_chat("What if I complete TEST-C first?", profile, history)
+
+    report, = response.tool_results
+    assert (report.subject_id, report.status) == ("SUBJECT_X", "eligible")
+    assert profile.completed_subject_ids == ["SUBJECT_A"]
+
+
 def test_recommendations_use_explicit_term_over_profile_and_llm(profile, llm):
     llm.route("recommendation", academic_year="2025/26", semesters=["S2"])
     answer = chat.run_chat("What can I take in Semester 1 in 2026/27?", profile, [])
@@ -160,10 +219,12 @@ def test_recommendations_request_one_semester_when_multiple_are_mentioned(profil
 def test_streamlit_chat_uses_confirmed_profile_through_preview_cancel_and_apply(profile, llm):
     from streamlit.testing.v1 import AppTest
 
+    profile.completed_subject_ids = ["SUBJECT_A"]
     app = AppTest.from_file(str(FIXTURE.parents[2] / "app.py"))
     app.session_state.profile = profile
     app.run()
     app.selectbox(key="target_subject_id").set_value("SUBJECT_X").run()
+    assert "TEST-A — Synthetic Subject A" not in app.selectbox(key="what_if_subject").options
     app.selectbox(key="what_if_subject").set_value("SUBJECT_C").run()
 
     def click(label):
@@ -183,33 +244,34 @@ def test_streamlit_chat_uses_confirmed_profile_through_preview_cancel_and_apply(
     click("Preview")
     assert llm.calls == 0
     assert app.session_state.profile == profile
+    assert app.session_state.what_if_preview.result.updated_profile.completed_subject_ids == ["SUBJECT_A", "SUBJECT_C"]
     answer = ask("eligibility", "Can I take TEST-X?", "TEST-X")
-    assert "**eligible**" in answer.answer and CATALOG in answer.source_ids
+    assert "**ineligible**" in answer.answer and "TEST-C" in answer.answer and CATALOG in answer.source_ids
     answer = ask("recommendation", "What can I take next?")
     assert "Semester 2 in 2026/27" in answer.answer
-    assert "TEST-X" in answer.answer and CATALOG in answer.source_ids
+    assert "TEST-X" not in answer.answer
 
     click("Cancel")
     assert app.session_state.profile == profile
-    assert not app.error
+    assert any("unmet prerequisite" in item.value for item in app.error)
     click("Preview")
     app.number_input(key="credit_cap_input").set_value(12.0).run()
     click("Apply")
-    assert app.session_state.profile.completed_subject_ids == ["SUBJECT_A", "SUBJECT_C"]
-    assert app.session_state.what_if_preview.result.plan_report.credit_cap == 12
-    assert llm.calls == 2
-    click("Apply")
     assert app.session_state.profile.completed_subject_ids == ["SUBJECT_A"]
+    assert app.session_state.what_if_preview.result.plan_report.credit_cap == 12
+    assert llm.calls == 4
+    click("Apply")
+    assert app.session_state.profile.completed_subject_ids == ["SUBJECT_A", "SUBJECT_C"]
     assert app.session_state.profile.selected_subject_ids == ["SUBJECT_X"]
     assert app.session_state.profile.max_credits == 12
-    assert any("unmet prerequisite" in item.value for item in app.error)
-    assert llm.calls == 2
+    assert not app.error
+    assert llm.calls == 4
 
     answer = ask("eligibility", "Can I take TEST-X?", "TEST-X")
-    assert "**ineligible**" in answer.answer and "TEST-C" in answer.answer
+    assert "**eligible**" in answer.answer
     assert CATALOG in answer.source_ids
-    assert "TEST-X" not in ask("recommendation", "What can I take next?").answer
-    assert llm.calls == 4
+    assert "TEST-X" in ask("recommendation", "What can I take next?").answer
+    assert llm.calls == 8
 
 
 @pytest.mark.parametrize(
@@ -302,7 +364,7 @@ def test_old_code_maps_to_target_version_and_cites_the_mapping(profile, llm):
     [
         ("lookup", "TEST-X", "2025/26", "2025/26 subject version is missing", [CATALOG]),
         ("assessment", "TEST-A", "2026/27", "Assessment information is missing", [CATALOG]),
-        ("lookup", "AMA9999", "2026/27", "couldn't find any subject information for AMA9999", []),
+        ("lookup", "AMA9999", "2026/27", "couldn't find a subject identity for AMA9999", []),
     ],
 )
 def test_missing_record_types_are_distinct(profile, llm, intent, subject, year, expected, sources):
@@ -341,11 +403,11 @@ def test_ambiguous_title_lists_codes_and_asks_for_clarification(catalog, profile
     "output",
     [
         "not json",
-        '{"intent":"offering","subjects":["TEST-X"],"semesters":["S4"]}',
-        '{"intent":"lookup","subjects":["TEST-X"],"academic_year":"2026/29"}',
-        '{"intent":"lookup","subjects":["TEST-X"],"credits":99}',
-        '{"intent":"mutate","subjects":["TEST-X"]}',
-        '{"intent":"lookup","subjects":["TEST-A"]}',
+        single_action("offering", "TEST-X", semesters=["S4"]),
+        single_action("lookup", "TEST-X", academic_year="2026/29"),
+        single_action("lookup", "TEST-X", credits=99),
+        single_action("mutate", "TEST-X"),
+        single_action("lookup", "TEST-A"),
     ],
 )
 def test_rejects_invalid_or_unmentioned_model_parameters(profile, llm, output):
@@ -363,17 +425,19 @@ def test_followup_uses_prior_user_turns_without_sending_profile_or_answers(profi
     ]
     result = chat.run_chat("How is it assessed?", profile, history)
     assert "project 60%" in result.answer
-    assert json.loads(llm.messages[1]["content"]) == {
+    planning, generation = llm.requests
+    assert json.loads(planning[1]["content"]) == {
         "question": "How is it assessed?",
         "earlier_user_turns": [history[0].content],
     }
+    assert "Previous sourced answer." not in generation[1]["content"]
 
 
 def test_current_unknown_code_takes_priority_over_history(profile, llm):
     llm.route("credits", "TEST-B")
     history = [ChatMessage(role="user", content="How many credits is TEST-B?")]
     result = chat.run_chat("How many credits is AMA9999?", profile, history)
-    assert "couldn't find any subject information for AMA9999" in result.answer
+    assert "couldn't find a subject identity for AMA9999" in result.answer
     assert "TEST-B" not in result.answer
     assert result.source_ids == []
 
@@ -421,7 +485,7 @@ def test_cli_wires_env_configured_client_to_sqlite(profile, monkeypatch, capsys)
         body = json.loads(request.data)
         assert body["model"] == "fake-model"
         assert json.loads(body["messages"][1]["content"])["question"] == question
-        output = json.dumps({"intent": "credits", "subjects": ["TEST-X"]})
+        output = single_action("credits", "TEST-X")
         return io.BytesIO(json.dumps({"choices": [{"message": {"content": output}}]}).encode())
 
     monkeypatch.setattr(chat, "urlopen", fake_urlopen)

@@ -12,12 +12,11 @@ from .models import (
 from .repository import (
     ACADEMIC_YEAR_PATTERN,
     Repository,
-    SubjectVersionNotFoundError,
     lookup_key,
     open_repository,
     validate_academic_year,
 )
-from .resolver import resolve_in_repository
+from .resolver import resolve_identity_in_repository
 
 YEAR_MENTION = re.compile(rf"(?<!\d){ACADEMIC_YEAR_PATTERN}(?!\d)")
 SEMESTER_MENTION = re.compile(
@@ -135,12 +134,8 @@ def search_knowledge(question: str, subject_ids: list[str] | None) -> EvidenceBu
         if codes:
             matched_ids: dict[str, None] = {}
             for code in sorted(codes):
-                try:
-                    matches = resolve_in_repository(repository, code, year)
-                except SubjectVersionNotFoundError:
-                    continue
-                for match in matches:
-                    if match.match_type in {"code", "previous_code"}:
+                for match in resolve_identity_in_repository(repository, code, year):
+                    if match.coverage == "version_available" and match.match_type in {"code", "previous_code"}:
                         matched_ids[match.subject_id] = None
             focused_ids = matched_ids if focused_ids is None else {
                 subject_id: None for subject_id in focused_ids if subject_id in matched_ids
@@ -161,6 +156,8 @@ def search_knowledge(question: str, subject_ids: list[str] | None) -> EvidenceBu
         snippets = []
         labels = repository.subject_labels(year)
         for subject_id in ids:
+            if repository.subject_coverage(subject_id, year) != "version_available":
+                continue
             for kind, snippet in subject_evidence(repository, subject_id, year, semesters, labels):
                 if topics and kind not in topics:
                     continue

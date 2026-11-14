@@ -109,7 +109,7 @@ python -m scripts.chat --target-term 2026/27-S2 'How many credits is TEST-OLD-A?
 
 命令每次处理一条问题。`--target-term` 默认为 `2026/27-S2`，问题省略学年时使用该选项的学年。也可把 `STUDYMATE_DB_PATH` 指向本地复核库，或取消设置该变量以使用正式库。正式库仍按人工审核流程构建。
 
-Python 调用入口为 `src.chat.run_chat(message, profile, history)`。模型只接收当前问题和最多八条先前的用户消息，用于提取意图与参数。SQLite 决定学分、考核与开课结论。回答中的方括号标注对应 `ChatResponse.source_ids`，可用 `Repository.get_source_ref` 回查。
+Python 调用入口为 `src.chat.run_chat(message, profile, history)`。多轮调用可传入上一轮返回的 `conversation` 和当前 `pending_preview`。模型根据当前问题、最多八条先前的用户消息和已解析的对话目标、学年、学期与任务提取意图和参数。SQLite 决定学分、考核与开课结论。回答中的方括号标注对应 `ChatResponse.source_ids`，可用 `Repository.get_source_ref` 回查。
 
 `python -m pytest -q` 使用合成库、假客户端和模拟 HTTP 响应，运行测试无需 API 凭证。
 
@@ -151,8 +151,8 @@ STUDYMATE_DB_PATH=data/generated/studymate.review.sqlite3 python -m streamlit ru
 
 ## What-if 与页面 Chatbot
 
-用合成库启动页面。在侧栏选中已修的 TEST-A 和 TEST-C，选择 TEST-X 为目标课，再将它加入计划。进入 **What-if**，选择 **Remove a completed subject** 和 TEST-C，点击 **Preview**。可看到 TEST-X 的资格变为 Ineligible、退出主推荐、先修图显示 TEST-C 未满足，预览计划仍列出 TEST-X。点 **Cancel** 丢弃预览，再预览一次并点 **Apply**，确认侧栏、先修图、主推荐和计划一起更新。
+用合成库启动页面。在侧栏将 TEST-A 设为已修，选择 TEST-X 为目标课。进入 **What-if**，选择 **Add a completed subject** 和 TEST-C，再点 **Preview**。预览显示 TEST-X 从 Ineligible 变为 Eligible，先修图中的 TEST-C 已满足，TEST-X 进入主推荐。点 **Cancel** 丢弃预览，再预览一次并点 **Apply**，确认侧栏、先修图、主推荐和计划一起更新。
 
 用复核库启动页面，将 DSAI1102 和 AMA1707 加入计划。在 **What-if** 选择 **Adjust the credit cap**，将拟议上限设为 3，预览会显示两门合计 6 学分，超出上限。分别尝试 **Cancel** 和 **Apply**。如果预览后编辑了档案或切换了目标课，第一次点击 **Apply** 会刷新预览，再点一次才应用。
 
-使用上文的 LLM 环境变量启动 Streamlit。在 **Chatbot** 提交 `Can I take TEST-X?` 或 `What can I take next?`，展开 **Answer sources** 查看来源。可在预览移除 TEST-C 期间和 Apply 后分别提问，核对资格和推荐如何随已确认档案变化。
+使用上文的 LLM 环境变量启动 Streamlit。在 **Chatbot** 提交 `Can I take TEST-X?`，再追问 `Which subjects do I need to take?`，展开 **Answer sources** 查看先修依据。在预览加入 TEST-C 期间、Cancel 后及 Apply 后各问一次 `Can I take TEST-X?`。预期依次为 Ineligible、Ineligible、Eligible。也可以在 Apply 前问 `After I complete TEST-C, can I take TEST-X?`，查看仅对该次回答生效的假设。

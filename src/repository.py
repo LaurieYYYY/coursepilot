@@ -8,7 +8,7 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from pathlib import Path
-from typing import TypeVar
+from typing import Literal, TypeVar
 
 from .models import (
     Assessment,
@@ -19,6 +19,7 @@ from .models import (
     Subject,
     SubjectAlias,
     SubjectContent,
+    SubjectCoverage,
     SubjectRule,
     SubjectVersion,
     SubjectView,
@@ -86,10 +87,42 @@ class Repository:
         rows = self.connection.execute(
             "SELECT code_key FROM subject_versions UNION SELECT from_code_key FROM subject_aliases"
         )
-        return {row[0] for row in rows}
+        return {row[0] for row in rows} | {
+            lookup_key(subject.reference_code) for subject in self.subjects() if subject.reference_code
+        }
 
     def subjects(self) -> list[Subject]:
         return self._records(Subject, "SELECT record FROM subjects ORDER BY subject_id")
+
+    def subject_coverage(self, subject_id: str, academic_year: str) -> SubjectCoverage | Literal["unknown"]:
+        row = self.connection.execute(
+            """SELECT EXISTS(SELECT 1 FROM subject_versions AS v
+                             WHERE v.subject_id = s.subject_id AND v.academic_year = ?),
+                      EXISTS(SELECT 1 FROM subject_versions AS v WHERE v.subject_id = s.subject_id),
+                      json_extract(s.record, '$.reference_code')
+               FROM subjects AS s WHERE s.subject_id = ?""",
+            (academic_year, subject_id),
+        ).fetchone()
+        if row is None:
+            return "unknown"
+        exact, any_version, reference_code = row
+        if exact:
+            return "version_available"
+        if reference_code and not any_version:
+            return "rule_reference_only"
+        return "version_missing"
+
+    def rule_reference_sources(self, subject_id: str) -> list[str]:
+        rules = self._records(
+            SubjectRule,
+            """SELECT rule.record FROM subject_rules AS rule
+               WHERE json_extract(rule.record, '$.verified') = 1
+                 AND EXISTS(SELECT 1 FROM json_tree(rule.record)
+                            WHERE key = 'course' AND value = ?)
+               ORDER BY rule.academic_year, rule.subject_id""",
+            subject_id,
+        )
+        return list(dict.fromkeys(source_id for rule in rules for source_id in rule.source_ids))
 
     def versions(self, academic_year: str | None = None) -> list[SubjectVersion]:
         if academic_year is None:
@@ -125,10 +158,7 @@ class Repository:
             *key,
         )
         if not versions:
-            subject = self.connection.execute(
-                "SELECT 1 FROM subjects WHERE subject_id = ?", (subject_id,)
-            ).fetchone()
-            if subject is None:
+            if self.subject_coverage(subject_id, academic_year) == "unknown":
                 raise KeyError(f"Unknown subject ID {subject_id!r}")
             raise SubjectVersionNotFoundError(subject_id, academic_year, [subject_id], [])
 

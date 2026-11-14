@@ -1,0 +1,46 @@
+{
+  "synthetic": true,
+  "description": "Fictional rankings and credit loads for the shared preference preview.",
+  "subjects": [
+    {"subject_id": "BASE", "canonical_title": "Synthetic Foundations"},
+    {"subject_id": "VIS", "canonical_title": "Synthetic Visualization"},
+    {"subject_id": "ML", "canonical_title": "Synthetic Machine Learning"},
+    {"subject_id": "LAB", "canonical_title": "Synthetic Lab"}
+  ],
+  "subject_versions": [
+    {"subject_id": "VIS", "academic_year": "2026/27", "code": "TEST-VIS", "title": "Synthetic Visualization", "offering_department": null, "credits": 5, "source_ids": ["TEST_PREF_CATALOG"], "verification_status": "verified"},
+    {"subject_id": "ML", "academic_year": "2026/27", "code": "TEST-ML", "title": "Synthetic Machine Learning", "offering_department": null, "credits": 5, "source_ids": ["TEST_PREF_CATALOG"], "verification_status": "verified"},
+    {"subject_id": "LAB", "academic_year": "2026/27", "code": "TEST-LAB", "title": "Synthetic Lab", "offering_department": null, "credits": 4, "source_ids": ["TEST_PREF_CATALOG"], "verification_status": "verified"}
+  ],
+  "subject_contents": [
+    {"subject_id": "VIS", "academic_year": "2026/27", "summary_en": "Practise displaying data visually.", "topic_tags": ["data_visualization"], "source_ids": ["TEST_PREF_VIS_SYLLABUS"]},
+    {"subject_id": "ML", "academic_year": "2026/27", "summary_en": "Practise fitting and evaluating models.", "topic_tags": ["machine_learning"], "source_ids": ["TEST_PREF_ML_SYLLABUS"]}
+  ],
+  "subject_aliases": [],
+  "subject_rules": [
+    {"subject_id": "VIS", "academic_year": "2026/27", "prerequisite_expr": {"all": []}, "corequisite_expr": {"all": []}, "exclusion_expr": {"all": []}, "source_ids": ["TEST_PREF_CATALOG"], "verified": true},
+    {"subject_id": "ML", "academic_year": "2026/27", "prerequisite_expr": {"course": "BASE"}, "corequisite_expr": {"all": []}, "exclusion_expr": {"all": []}, "source_ids": ["TEST_PREF_CATALOG"], "verified": true},
+    {"subject_id": "LAB", "academic_year": "2026/27", "prerequisite_expr": {"all": []}, "corequisite_expr": {"all": []}, "exclusion_expr": {"all": []}, "source_ids": ["TEST_PREF_CATALOG"], "verified": true}
+  ],
+  "assessments": [
+    {"subject_id": "VIS", "academic_year": "2026/27", "components": [{"type": "Project", "weight_pct": 50}, {"type": "Final Exam", "weight_pct": 50}], "source_ids": ["TEST_PREF_CATALOG"]},
+    {"subject_id": "ML", "academic_year": "2026/27", "components": [{"type": "Project", "weight_pct": 100}], "source_ids": ["TEST_PREF_CATALOG"]}
+  ],
+  "offerings": [
+    {"subject_id": "VIS", "academic_year": "2026/27", "semester": "S2", "status": "offered", "source_ids": ["TEST_PREF_CATALOG"], "verified": true},
+    {"subject_id": "ML", "academic_year": "2026/27", "semester": "S2", "status": "offered", "source_ids": ["TEST_PREF_CATALOG"], "verified": true},
+    {"subject_id": "LAB", "academic_year": "2026/27", "semester": "S2", "status": "offered", "source_ids": ["TEST_PREF_CATALOG"], "verified": true}
+  ],
+  "source_refs": [
+    {"source_id": "TEST_PREF_CATALOG", "url_or_document": "synthetic-preference-catalog", "document_title": "Fictional Preference Catalogue", "academic_year": "2026/27", "page_or_section": "Rules, credits, assessment, offerings", "access_level": "synthetic_test_data", "checked_at": "2026-11-14"},
+    {"source_id": "TEST_PREF_VIS_SYLLABUS", "url_or_document": "synthetic-visualization-syllabus", "document_title": "Fictional Visualization Syllabus", "academic_year": "2026/27", "page_or_section": "Topic tags", "access_level": "synthetic_test_data", "checked_at": "2026-11-14"},
+    {"source_id": "TEST_PREF_ML_SYLLABUS", "url_or_document": "synthetic-machine-learning-syllabus", "document_title": "Fictional Machine Learning Syllabus", "academic_year": "2026/27", "page_or_section": "Topic tags", "access_level": "synthetic_test_data", "checked_at": "2026-11-14"}
+  ],
+  "profile": {
+    "programme_id": "TEST_PROGRAMME", "intake_year": "2025/26", "target_term": "2026/27-S2",
+    "completed_subject_ids": ["BASE"], "selected_subject_ids": ["VIS", "ML", "LAB"],
+    "interests": ["data_visualization"], "max_credits": 15,
+    "assessment_preferences": {"prefer_project_based": true, "avoid_final_exam": false}
+  },
+  "profile_change": {"type": "update_preferences", "interests": ["machine_learning"], "avoid_final_exam": true, "max_credits": 12}
+}

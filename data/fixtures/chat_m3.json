@@ -1,0 +1,62 @@
+{
+  "m3_confirmed_prerequisites": {
+    "dataset": "data/public/demo_subjects.json",
+    "completed_subject_ids": ["sm-011", "sm-003"],
+    "turns": [
+      {
+        "question": "Do I meet the prerequisites and am I eligible for AMA3602 in Semester 2 of 2026/27?",
+        "plan": {"mode": "new", "actions": [{"type": "eligibility", "subjects": ["AMA3602"], "semesters": ["S2"], "academic_year": "2026/27"}]},
+        "reply": {"sections": [{"evidence_id": 1, "layout": "requirements_first"}]},
+        "expect": {
+          "actions": [
+            {
+              "type": "eligibility",
+              "status": "succeeded",
+              "academic_year": "2026/27",
+              "semesters": ["S2"],
+              "profile_source": "confirmed",
+              "effective_profile": {"target_term": "2026/27-S2", "completed_subject_ids": ["sm-011", "sm-003"]},
+              "source_ids": ["SDF_RULE_AMA3602", "AMA_OFFER_AMA3602"],
+              "tool_results": [{"subject_id": "sm-001", "status": "unknown", "reason_codes": ["corequisite_unrecorded"]}]
+            }
+          ],
+          "equivalent_action_types": [["prerequisites"], ["prerequisites", "eligibility"], ["eligibility", "prerequisites"]],
+          "preview_completed": null,
+          "planning_failed": false,
+          "tool_failed": false,
+          "source_ids": ["SDF_RULE_AMA3602", "AMA_OFFER_AMA3602"],
+          "generated_once": ["**unknown**", "Co-requisite information has not been verified."],
+          "generated_contains": [
+            "Semester 2 of 2026/27", "pre-requisites are satisfied", "Statistics group** is satisfied by DSAI1102",
+            "Mathematics group** is satisfied by AMA1751", "**unknown**", "Co-requisite information has not been verified."
+          ]
+        }
+      }
+    ]
+  },
+  "m3_missing_fields": {
+    "dataset": "data/public/demo_subjects.json",
+    "turns": [
+      {
+        "question": "Show AMA3602's syllabus in 2026/27, its offering in Summer Term, and the assessment for DSAI1102.",
+        "plan": {"mode": "new", "actions": [
+          {"type": "syllabus", "subjects": ["AMA3602"], "academic_year": "2026/27"},
+          {"type": "offering", "subjects": ["AMA3602"], "semesters": ["S3"], "academic_year": "2026/27"},
+          {"type": "assessment", "subjects": ["DSAI1102"], "academic_year": "2026/27"}
+        ]},
+        "expect": {
+          "actions": [
+            {"type": "syllabus", "status": "succeeded", "subject_ids": ["sm-001"], "tool_results": [{"content": null}]},
+            {"type": "offering", "status": "succeeded", "subject_ids": ["sm-001"], "semesters": ["S3"]},
+            {"type": "assessment", "status": "succeeded", "subject_ids": ["sm-003"], "tool_results": [{"assessment": null}]}
+          ],
+          "preview_completed": null,
+          "generated_contains": [
+            "Syllabus information is missing for AMA3602", "offering status for AMA3602 in Summer Term in 2026/27 is unknown",
+            "Assessment information is missing for DSAI1102"
+          ]
+        }
+      }
+    ]
+  }
+}

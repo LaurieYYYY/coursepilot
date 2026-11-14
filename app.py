@@ -4,7 +4,6 @@ import json
 import os
 import sqlite3
 from collections import Counter
-from dataclasses import dataclass
 from pathlib import Path
 from textwrap import fill
 
@@ -15,11 +14,11 @@ from src.chat import run_chat
 from src.constraints import ELIGIBILITY_REASON_TEXT, target_academic_year
 from src.graph import explain_prerequisites
 from src.models import (
-    AssessmentPreferences, ChatMessage, EligibilityReport, EligibilityStatus, GraphView,
-    PlanReport, ProfileChange, Recommendation, SetCreditCap, SimulationResult,
-    StudentProfile, SubjectListChange,
+    AssessmentPreferences, ChatMessage, ConversationState, EligibilityReport, EligibilityStatus, GraphView,
+    PREFERENCE_FIELDS, PlanReport, ProfileChange, Recommendation, SetCreditCap,
+    StudentProfile, SubjectListChange, UpdatePreferences,
 )
-from src.planner import simulate_profile_change, validate_plan
+from src.planner import apply_profile_preview, preview_profile_change, validate_plan
 from src.recommender import normalize_interest, recommendation_lists
 from src.repository import DEFAULT_DB_PATH, open_repository
 
@@ -35,15 +34,6 @@ RESTRICTIONS = {
     "exclusion": "Exclusion",
     "corequisite": "Co-requisite",
 }
-
-
-@dataclass
-class Preview:
-    base_profile: StudentProfile
-    change: ProfileChange
-    target: str | None
-    result: SimulationResult
-    refreshed: bool = False
 
 
 def update_completed_subjects() -> None:
@@ -205,41 +195,50 @@ def render_planner(profile: StudentProfile, labels: dict[str, str]) -> None:
             render_sources(sources)
 
 
-def save_preview(change: ProfileChange, target: str | None, *, refreshed: bool = False) -> None:
+def cancel_preview(preview_id: str | None = None) -> None:
+    preview = st.session_state.get("what_if_preview")
+    if preview and (preview_id is None or preview.preview_id == preview_id):
+        st.session_state.pop("what_if_preview")
+
+
+def apply_preview(preview_id: str) -> None:
     state = st.session_state
-    base = state.profile.model_copy(deep=True)
-    result = simulate_profile_change(base, change, graph_subject_id=target)
-    state.what_if_preview = Preview(base, change, target, result, refreshed)
-
-
-def cancel_preview() -> None:
-    st.session_state.pop("what_if_preview", None)
-
-
-def apply_preview() -> None:
-    state = st.session_state
-    preview = state.what_if_preview
-    target = state.get("target_subject_id")
-    if state.profile != preview.base_profile or target != preview.target:
-        save_preview(preview.change, target, refreshed=True)
+    preview = state.get("what_if_preview")
+    if not preview or preview.preview_id != preview_id:
         return
-    state.profile = preview.result.updated_profile
-    cancel_preview()
+    state.profile, refreshed = apply_profile_preview(
+        state.profile, preview, graph_subject_id=state.get("target_subject_id"),
+    )
+    if refreshed is None:
+        cancel_preview(preview_id)
+    else:
+        state.what_if_preview = refreshed
+
+
+def create_preview(change: ProfileChange | None) -> None:
+    if change is not None:
+        state = st.session_state
+        state.what_if_preview = preview_profile_change(
+            state.profile, change, graph_subject_id=state.get("target_subject_id"),
+        )
 
 
 def render_what_if(profile: StudentProfile, labels: dict[str, str], target: str | None) -> None:
     st.header("What-if")
-    action = st.selectbox("Change to preview", ["Remove a completed subject", "Adjust the credit cap"])
+    st.caption("Preview how completing a subject or changing your credit cap would affect your plan.")
+    action = st.selectbox("Change to preview", ["Add a completed subject", "Adjust the credit cap"])
     change = None
-    if action == "Remove a completed subject":
-        if profile.completed_subject_ids:
+    if action == "Add a completed subject":
+        options = sorted(labels.keys() - set(profile.completed_subject_ids), key=labels.get)
+        if options:
             subject_id = st.selectbox(
-                "Completed subject to remove", sorted(set(profile.completed_subject_ids), key=labels.get),
+                "Subject to mark completed", options, index=None,
                 format_func=labels.get, key="what_if_subject",
             )
-            change = ProfileChange(SubjectListChange(type="remove_completed_subject", subject_id=subject_id))
+            if subject_id is not None:
+                change = ProfileChange(SubjectListChange(type="add_completed_subject", subject_id=subject_id))
         else:
-            st.caption("Add a completed subject in the sidebar to preview removing it.")
+            st.caption("All available subjects are already marked as completed.")
     else:
         cap = st.number_input(
             "Proposed credit cap", min_value=0.0, value=profile.max_credits, step=0.5,
@@ -247,9 +246,14 @@ def render_what_if(profile: StudentProfile, labels: dict[str, str], target: str 
         )
         change = ProfileChange(SetCreditCap(type="set_credit_cap", max_credits=cap))
 
-    if st.button("Preview", disabled=change is None) and change is not None:
-        save_preview(change, target)
+    st.button("Preview", disabled=change is None, on_click=create_preview, args=(change,))
 
+    render_pending_preview(profile, labels, target, location="what_if")
+
+
+def render_pending_preview(
+    profile: StudentProfile, labels: dict[str, str], target: str | None, *, location: str,
+) -> None:
     preview = st.session_state.get("what_if_preview")
     if preview is None:
         return
@@ -257,11 +261,31 @@ def render_what_if(profile: StudentProfile, labels: dict[str, str], target: str 
     payload = preview.change.root
     if isinstance(payload, SubjectListChange):
         label = labels.get(payload.subject_id, payload.subject_id)
-        st.subheader(f"Preview · Remove {label} from completed subjects")
+        if payload.type == "remove_completed_subject":
+            st.subheader(f"Preview · Remove {label} from completed subjects")
+        else:
+            st.subheader(f"Preview · If you complete {label}")
     elif isinstance(payload, SetCreditCap):
         st.subheader(f"Preview · Credit cap {preview.base_profile.max_credits:g} → {payload.max_credits:g}")
+    elif isinstance(payload, UpdatePreferences):
+        st.subheader("Preview · Study preferences")
+        before = preview.base_profile
+        after = preview.result.updated_profile
+        values = {
+            "interests": (", ".join(before.interests) or "None", ", ".join(after.interests) or "None"),
+            "prefer_project_based": (before.assessment_preferences.prefer_project_based, after.assessment_preferences.prefer_project_based),
+            "avoid_final_exam": (before.assessment_preferences.avoid_final_exam, after.assessment_preferences.avoid_final_exam),
+            "max_credits": (f"{before.max_credits:g}", f"{after.max_credits:g}"),
+        }
+        st.table([
+            {"Setting": PREFERENCE_FIELDS[field], "Before": str(before_value), "After": str(after_value)}
+            for field, (before_value, after_value) in values.items() if getattr(payload, field) is not None
+        ])
+        if preview.interests_without_tags:
+            tags = ", ".join(preview.interests_without_tags)
+            st.caption(f"No verified syllabus tags match {tags} in {target_academic_year(before)}.")
 
-    if profile != preview.base_profile or target != preview.target:
+    if not preview.is_current(profile, target):
         st.warning("The profile or target subject changed. Apply will refresh this preview for review.")
     elif preview.refreshed:
         st.info("Preview refreshed. Review the updated results and click Apply to confirm.")
@@ -305,20 +329,44 @@ def render_what_if(profile: StudentProfile, labels: dict[str, str], target: str 
                         st.write(f"**{heading}**")
                         render_graph(graph)
 
+    if preview.plan_before is not None:
+        plan = preview.plan_before
+        st.write(f"**Plan before change** · {plan.status.capitalize()} · Credit cap {plan.credit_cap:g}")
     st.write("**Plan after change**")
     render_plan(result.plan_report, labels)
+    sources = list(dict.fromkeys(
+        source for delta in result.recommendation_deltas for item in (delta.before, delta.after)
+        if item for source in item.source_ids
+    ))
+    if sources:
+        with st.expander("Recommendation sources"):
+            render_sources(sources)
     apply, cancel = st.columns(2)
-    apply.button("Apply", on_click=apply_preview)
-    cancel.button("Cancel", on_click=cancel_preview)
+    apply.button("Apply", key=f"{location}_apply_{preview.preview_id}", on_click=apply_preview, args=(preview.preview_id,))
+    cancel.button("Cancel", key=f"{location}_cancel_{preview.preview_id}", on_click=cancel_preview, args=(preview.preview_id,))
 
 
-def render_chat(profile: StudentProfile) -> None:
+def render_chat(profile: StudentProfile, target: str | None, labels: dict[str, str]) -> None:
     st.header("Chatbot")
-    st.caption("Ask in English about a subject, your eligibility, or what to take next.")
-    turns = st.session_state.setdefault("chat_turns", [])
+    st.caption("Ask about subjects or propose changes to your completed subjects, interests, assessment preferences, and credit limit.")
+    state = st.session_state
+    turns = state.setdefault("chat_turns", [])
     if question := st.chat_input("Ask StudyMate", key="chat_question"):
         history = [ChatMessage(role="user", content=message) for message, _ in turns]
-        turns.append((question, run_chat(question, profile, history)))
+        response = run_chat(
+            question, profile, history, conversation=state.get("conversation", ConversationState()),
+            pending_preview=state.get("what_if_preview"), graph_subject_id=target,
+        )
+        if response.conversation is not None:
+            state.conversation = response.conversation
+        if response.clear_profile_preview:
+            cancel_preview()
+        elif response.profile_preview is not None:
+            state.what_if_preview = response.profile_preview
+        turns.append((question, response.model_copy(update={
+            "conversation": None, "profile_preview": None, "clear_profile_preview": False,
+            "action_plan": None, "action_results": [],
+        })))
 
     for question, response in turns:
         with st.chat_message("user"):
@@ -328,6 +376,7 @@ def render_chat(profile: StudentProfile) -> None:
             if response.source_ids:
                 with st.expander("Answer sources"):
                     render_sources(response.source_ids)
+    render_pending_preview(profile, labels, target, location="chat")
 
 
 @st.cache_resource(show_spinner=False)
@@ -416,8 +465,10 @@ def main() -> None:
         st.info(f"No target subjects have a version for {year}.")
 
     render_planner(profile, labels)
-    render_what_if(profile, labels, target)
-    render_chat(profile)
+    what_if = st.container()
+    render_chat(profile, target, labels)
+    with what_if:
+        render_what_if(profile, labels, target)
 
 
 if __name__ == "__main__":

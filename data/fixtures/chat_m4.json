@@ -1,0 +1,116 @@
+{
+  "m4_preferences": {
+    "dataset": "data/fixtures/synthetic_preferences.json",
+    "synthetic": true,
+    "profile": {
+      "completed_subject_ids": ["BASE"], "selected_subject_ids": ["VIS", "ML", "LAB"],
+      "interests": ["data_visualization"], "assessment_preferences": {"prefer_project_based": true, "avoid_final_exam": false}
+    },
+    "turns": [
+      {
+        "question": "I want to focus on machine learning, avoid final exams if possible, and take no more than 12 credits.",
+        "plan": {"mode": "new", "actions": [{"type": "propose_preferences", "changes": {"type": "update_preferences", "interests": ["machine_learning"], "avoid_final_exam": true, "max_credits": 12}}]},
+        "expect": {
+          "actions": [{"type": "propose_preferences", "status": "succeeded", "academic_year": "2026/27", "semesters": ["S2"], "profile_source": "confirmed", "tool_results": [{"plan_report": {"status": "invalid", "credit_cap": 12, "total_credits": 14, "selected_subject_ids": ["VIS", "ML", "LAB"], "violations": ["Total credits (14.0) exceed the credit cap (12.0)."]}, "eligibility_deltas": []}]}],
+          "preview_completed": ["BASE"],
+          "preview_profile": {"interests": ["machine_learning"], "max_credits": 12, "assessment_preferences": {"prefer_project_based": true, "avoid_final_exam": true}},
+          "profile_after": {"interests": ["data_visualization"], "max_credits": 15, "assessment_preferences": {"prefer_project_based": true, "avoid_final_exam": false}},
+          "answer_contains": ["single preview", "Use Apply or Cancel"], "source_ids": []
+        }
+      },
+      {
+        "question": "What do you recommend for my target term?",
+        "confirmation_before": "cancel",
+        "plan": {"mode": "new", "actions": [{"type": "recommendation", "use_profile_term": true}]},
+        "expect": {
+          "actions": [{"type": "recommendation", "status": "succeeded", "academic_year": "2026/27", "semesters": ["S2"], "profile_source": "confirmed", "effective_profile": {"interests": ["data_visualization"], "max_credits": 15}, "tool_results": [{"code": "TEST-VIS", "score": 0.85}, {"code": "TEST-ML", "score": 0.25}, {"code": "TEST-LAB", "score": 0.0}]}],
+          "preview_completed": null,
+          "answer_matches": ["(?:\\b1[.)] test-vis\\b|\\btest-vis (?:ranks|is) first\\b|\\bfirst (?:is |choice )?test-vis\\b|my top suggestions are test-vis\\b)", "(?:matched interests: |matches (?:your interest in )?)data[ _]visualization"],
+          "source_ids": ["TEST_PREF_CATALOG", "TEST_PREF_VIS_SYLLABUS", "TEST_PREF_ML_SYLLABUS"]
+        }
+      },
+      {
+        "question": "Make machine learning my main interest, favor courses without a final, and cap my course load at twelve credits.",
+        "plan": {"mode": "new", "actions": [{"type": "propose_preferences", "changes": {"type": "update_preferences", "interests": ["machine_learning"], "avoid_final_exam": true, "max_credits": 12}}]},
+        "expect": {
+          "actions": [{"type": "propose_preferences", "status": "succeeded", "academic_year": "2026/27", "semesters": ["S2"], "profile_source": "confirmed"}],
+          "preview_completed": ["BASE"],
+          "preview_profile": {"interests": ["machine_learning"], "max_credits": 12, "assessment_preferences": {"prefer_project_based": true, "avoid_final_exam": true}},
+          "answer_contains": ["single preview"], "source_ids": []
+        }
+      },
+      {
+        "question": "What can I take next using my confirmed profile?",
+        "confirmation_before": "apply",
+        "plan": {"mode": "new", "actions": [{"type": "recommendation"}]},
+        "expect": {
+          "actions": [{"type": "recommendation", "status": "succeeded", "academic_year": "2026/27", "semesters": ["S2"], "profile_source": "confirmed", "effective_profile": {"completed_subject_ids": ["BASE"], "selected_subject_ids": ["VIS", "ML", "LAB"], "interests": ["machine_learning"], "max_credits": 12, "assessment_preferences": {"prefer_project_based": true, "avoid_final_exam": true}}, "tool_results": [{"code": "TEST-ML", "score": 0.85}, {"code": "TEST-VIS", "score": 0.125}, {"code": "TEST-LAB", "score": 0.0}]}],
+          "preview_completed": null,
+          "profile_after": {"interests": ["machine_learning"], "max_credits": 12, "assessment_preferences": {"prefer_project_based": true, "avoid_final_exam": true}},
+          "answer_matches": ["(?:\\b1[.)] test-ml\\b|\\btest-ml (?:ranks|is) first\\b|\\bfirst (?:is |choice )?test-ml\\b|my top suggestions are test-ml\\b)", "(?:matched interests: |matches (?:your interest in )?)machine[ _]learning"],
+          "source_ids": ["TEST_PREF_CATALOG", "TEST_PREF_ML_SYLLABUS", "TEST_PREF_VIS_SYLLABUS"]
+        }
+      }
+    ]
+  },
+  "m4_preferences_demo": {
+    "dataset": "data/public/demo_subjects.json",
+    "turns": [
+      {
+        "question": "Switch my interests to machine learning and limit next term to 12 credits. I'd rather avoid final exams.",
+        "plan": {"mode": "new", "actions": [{"type": "propose_preferences", "changes": {"type": "update_preferences", "interests": ["machine_learning"], "max_credits": 12, "avoid_final_exam": true}}]},
+        "expect": {
+          "actions": [{"type": "propose_preferences", "status": "succeeded", "academic_year": "2026/27", "semesters": ["S2"]}],
+          "preview_completed": [],
+          "preview_profile": {"interests": ["machine_learning"], "max_credits": 12, "assessment_preferences": {"avoid_final_exam": true}},
+          "answer_contains": ["No verified syllabus tags match machine_learning in 2026/27."], "source_ids": []
+        }
+      }
+    ]
+  },
+  "m4_correct_completion": {
+    "dataset": "data/public/demo_subjects.json",
+    "turns": [
+      {
+        "question": "I've already finished AMA1751.",
+        "plan": {"mode": "new", "actions": [{"type": "propose_completed", "subject": "AMA1751"}]},
+        "expect": {
+          "actions": [{"type": "propose_completed", "status": "succeeded", "subject_ids": ["sm-011"], "academic_year": "2026/27", "profile_source": "confirmed"}],
+          "preview_completed": ["sm-011"], "answer_contains": ["Pending preview to add AMA1751"],
+          "source_ids": ["SDF_RULE_AMA3602", "AMA_OFFER_AMA3602"]
+        }
+      },
+      {
+        "question": "I meant AMA1120, not AMA1751.",
+        "plan": {"mode": "new", "actions": [{"type": "correct_completed_proposal", "subject": "AMA1120"}]},
+        "expect": {
+          "actions": [{"type": "correct_completed_proposal", "status": "succeeded", "subject_ids": ["sm-004"], "academic_year": "2026/27"}],
+          "preview_completed": ["sm-004"], "answer_contains": ["Pending preview to add AMA1120"]
+        }
+      }
+    ]
+  },
+  "m4_ambiguous": {
+    "dataset": "data/public/demo_subjects.json",
+    "turns": [
+      {
+        "question": "How many credits is Calculus?",
+        "plan": {"mode": "new", "actions": [{"type": "credits", "subjects": ["Calculus"]}]},
+        "expect": {
+          "actions": [{"type": "credits", "status": "clarification", "academic_year": "2026/27", "subject_ids": [], "tool_results": []}],
+          "conversation": {"pending_task": {"missing": ["subjects"]}},
+          "preview_completed": null, "answer_contains": ["AMA1131 (Calculus)", "AMA1702 (Calculus)"]
+        }
+      },
+      {
+        "question": "AMA1131, please.",
+        "plan": {"mode": "continue", "updates": {"subjects": ["AMA1131"]}},
+        "expect": {
+          "actions": [{"type": "credits", "status": "succeeded", "academic_year": "2026/27", "subject_ids": ["sm-021"], "tool_results": []}],
+          "conversation": {"pending_task": null},
+          "preview_completed": null, "answer_contains": ["Credit information is unavailable for 2026/27."]
+        }
+      }
+    ]
+  }
+}

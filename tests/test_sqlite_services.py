@@ -8,7 +8,7 @@ from scripts import import_sqlite
 from scripts.import_sqlite import build_database
 from src.models import AllExpr
 from src.repository import SubjectVersionNotFoundError, get_subject, open_repository
-from src.resolver import resolve_subject
+from src.resolver import resolve_subject, resolve_subject_identity
 from src.retrieval import search_knowledge
 
 FIXTURE_PATH = (
@@ -77,6 +77,7 @@ def test_inapplicable_alias_does_not_resolve(database, payload, changes):
     rebuild(database, payload)
 
     assert resolve_subject("TEST-OLD-A", CATALOG_YEAR) == []
+    assert resolve_subject_identity("TEST-OLD-A", CATALOG_YEAR) == []
 
 
 def test_shared_title_and_shared_alias_return_ambiguous_candidates(database, payload):
@@ -113,6 +114,11 @@ def test_alias_ambiguity_survives_an_unavailable_candidate(database, payload):
     historical, = resolve_subject("TEST-OLD-A", ARCHIVE_YEAR)
     assert historical.subject_id == "SUBJECT_A"
     assert historical.is_ambiguous
+    candidates = resolve_subject_identity("TEST-OLD-A", ARCHIVE_YEAR)
+    assert [(match.subject_id, match.coverage, match.is_ambiguous) for match in candidates] == [
+        ("SUBJECT_A", "version_available", True),
+        ("SUBJECT_B", "version_missing", True),
+    ]
 
 
 @pytest.mark.parametrize(

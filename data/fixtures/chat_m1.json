@@ -1,0 +1,33 @@
+{
+  "m1_ama3602": {
+    "dataset": "data/public/demo_subjects.json",
+    "turns": [
+      {
+        "question": "Can I take AMA3602?",
+        "plan": {"mode": "new", "actions": [{"type": "eligibility", "subjects": ["AMA3602"]}]},
+        "expect": {
+          "actions": [{"type": "eligibility", "status": "succeeded", "subject_ids": ["sm-001"], "academic_year": "2026/27", "semesters": ["S2"], "profile_source": "confirmed", "effective_profile": {"completed_subject_ids": []}, "tool_results": [{"status": "ineligible"}]}],
+          "preview_completed": null, "source_ids": ["SDF_RULE_AMA3602", "AMA_OFFER_AMA3602"]
+        }
+      },
+      {
+        "question": "I already took AMA1751.",
+        "plan": {"mode": "new", "actions": [{"type": "propose_completed", "subject": "AMA1751"}]},
+        "expect": {
+          "actions": [{"type": "propose_completed", "status": "succeeded", "subject_ids": ["sm-011"], "academic_year": "2026/27", "semesters": []}],
+          "preview_completed": ["sm-011"], "answer_contains": ["Pending preview to add AMA1751"],
+          "conversation": {"targets": [{"subject_id": "sm-001"}]}, "source_ids": ["SDF_RULE_AMA3602", "AMA_OFFER_AMA3602"]
+        }
+      },
+      {
+        "question": "What else do I need?",
+        "plan": {"mode": "new", "actions": [{"type": "prerequisites", "profile": {"kind": "pending_preview"}}]},
+        "expect": {
+          "actions": [{"type": "prerequisites", "status": "succeeded", "subject_ids": ["sm-001"], "academic_year": "2026/27", "semesters": ["S2"], "profile_source": "pending_preview", "effective_profile": {"completed_subject_ids": ["sm-011"]}, "tool_results": [{"status": "ineligible"}]}],
+          "preview_completed": ["sm-011"], "answer_contains": ["Using your pending preview", "Co-requisite information has not been verified."],
+          "source_ids": ["SDF_RULE_AMA3602", "AMA_OFFER_AMA3602"]
+        }
+      }
+    ]
+  }
+}

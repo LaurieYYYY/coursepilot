@@ -1,0 +1,157 @@
+{
+  "profile": {
+    "programme_id": "AMA_APPLIED_MATH",
+    "intake_year": "2025/26",
+    "target_term": "2026/27-S2",
+    "completed_subject_ids": [],
+    "selected_subject_ids": [],
+    "max_credits": 15,
+    "interests": [],
+    "assessment_preferences": {
+      "prefer_project_based": false,
+      "avoid_final_exam": false
+    }
+  },
+  "cases": {
+    "ama1751": {
+      "dataset": "data/public/demo_subjects.json",
+      "turns": [
+        {
+          "question": "Can I take AMA3602?",
+          "plan": {"mode": "new", "actions": [{"type": "eligibility", "subjects": ["AMA3602"]}]},
+          "expect": {"actions": [{"type": "eligibility", "status": "succeeded", "subject_ids": ["sm-001"], "academic_year": "2026/27", "semesters": ["S2"], "profile_source": "confirmed", "effective_profile": {"completed_subject_ids": []}, "tool_results": [{"status": "ineligible"}]}], "preview_completed": null},
+          "expected": {
+            "resolution": ["AMA3602", "2026/27", ["AMA3602"]],
+            "tool": {"stage": "eligibility", "subject_id": "sm-001", "target_term": "2026/27-S2", "status": "ineligible"},
+            "answer_contains": [
+              "one of (AMA1501, AMA1602, DSAI1102, AMA1616, DSAI1103, AMA2634)",
+              "one of (AMA1007, AMA1751, AMA1120, AMA2111, AMA2131, AMA2512, AMA290)",
+              "Co-requisite information has not been verified."
+            ],
+            "source_ids": ["SDF_RULE_AMA3602", "AMA_OFFER_AMA3602"]
+          }
+        },
+        {
+          "question": "I forgot that I had took AMA1751, what else do I need?",
+          "historical_route": {"intent": "prerequisites", "subjects": ["AMA3602"], "completed_subjects": ["AMA1751"]},
+          "plan": {"mode": "new", "actions": [{"type": "propose_completed", "subject": "AMA1751"}, {"type": "prerequisites", "profile": {"kind": "action_preview", "action": 1}}]},
+          "expect": {"actions": [{"type": "propose_completed", "status": "succeeded", "subject_ids": ["sm-011"]}, {"type": "prerequisites", "status": "succeeded", "subject_ids": ["sm-001"], "academic_year": "2026/27", "semesters": ["S2"], "profile_source": "pending_preview", "effective_profile": {"completed_subject_ids": ["sm-011"]}, "tool_results": [{"status": "ineligible"}]}], "preview_completed": ["sm-011"], "answer_contains": ["Pending preview to add AMA1751"], "answer_matches": ["mathematics group is satisfied by ama1751|counting ama1751 as completed satisfies a pre-requisite group"]},
+          "historical_expected": {
+            "first_issue": "route_validation",
+            "issue_contains": "Completion assumptions are required only for hypothetical eligibility",
+            "clarification": "I couldn't interpret the query. Please rephrase it with a subject code or title.",
+            "source_ids": []
+          },
+          "expected": {
+            "resolutions": [
+              ["AMA1751", "2026/27", ["AMA1751"]],
+              ["AMA3602", "2026/27", ["AMA3602"]]
+            ],
+            "tool": {"stage": "eligibility", "subject_id": "sm-001", "target_term": "2026/27-S2", "status": "ineligible", "completed_subject_ids": ["sm-011"]},
+            "answer_contains": ["Pending preview to add AMA1751", "Counting AMA1751 as completed satisfies a pre-requisite group."],
+            "source_ids": ["SDF_RULE_AMA3602", "AMA_OFFER_AMA3602"]
+          }
+        }
+      ]
+    },
+    "assessment": {
+      "dataset": "data/public/demo_subjects.json",
+      "turns": [
+        {
+          "question": "Can I take AMA3602?",
+          "plan": {"mode": "new", "actions": [{"type": "eligibility", "subjects": ["AMA3602"]}]},
+          "expect": {"actions": [{"type": "eligibility", "status": "succeeded", "subject_ids": ["sm-001"], "academic_year": "2026/27", "semesters": ["S2"], "profile_source": "confirmed", "tool_results": [{"status": "ineligible"}]}], "preview_completed": null},
+          "expected": {
+            "resolution": ["AMA3602", "2026/27", ["AMA3602"]],
+            "tool": {"stage": "eligibility", "subject_id": "sm-001", "target_term": "2026/27-S2", "status": "ineligible"},
+            "source_ids": ["SDF_RULE_AMA3602", "AMA_OFFER_AMA3602"]
+          }
+        },
+        {
+          "question": "And what about its assessment?",
+          "plan": {"mode": "new", "actions": [{"type": "assessment", "subjects": ["AMA3602"]}]},
+          "expect": {"actions": [{"type": "assessment", "status": "succeeded", "subject_ids": ["sm-001"], "academic_year": "2026/27"}], "preview_completed": null},
+          "expected": {
+            "resolution": ["AMA3602", "2026/27", ["AMA3602"]],
+            "answer_contains": [
+              "I'm using 2026/27 from this conversation.",
+              "Computer Assignments 20%, Test 20%, Examination 60%"
+            ],
+            "source_ids": ["SDF_ASSESS_AMA3602", "AMA_OFFER_AMA3602"]
+          }
+        }
+      ]
+    },
+    "recommendation": {
+      "dataset": "data/fixtures/synthetic_prerequisites.json",
+      "synthetic": true,
+      "completed_subject_ids": ["SUBJECT_A", "SUBJECT_C"],
+      "turns": [
+        {
+          "question": "What can I take in Semester 1 in 2026/27?",
+          "plan": {"mode": "new", "actions": [{"type": "recommendation", "semesters": ["S2"]}]},
+          "expect": {"actions": [{"type": "recommendation", "status": "succeeded", "academic_year": "2026/27", "semesters": ["S1"], "profile_source": "confirmed", "tool_results": []}], "preview_completed": null},
+          "expected": {
+            "tool": {"stage": "recommendation", "target_term": "2026/27-S1", "candidates": []},
+            "answer_contains": ["For Semester 1 in 2026/27, I found no unfinished subjects"],
+            "source_ids": []
+          }
+        },
+        {
+          "question": "What can I take next?",
+          "plan": {"mode": "new", "actions": [{"type": "recommendation"}]},
+          "expect": {"actions": [{"type": "recommendation", "status": "clarification", "academic_year": "2026/27", "semesters": ["S1", "S2"], "tool_results": []}], "preview_completed": null, "conversation": {"pending_task": {"missing": ["semesters"]}}},
+          "expected": {
+            "tools": [
+              {"stage": "recommendation", "target_term": "2026/27-S1", "candidates": []},
+              {"stage": "recommendation", "target_term": "2026/27-S2", "candidates": ["TEST-X"]}
+            ],
+            "clarification": "Which semester in 2026/27 should I use for recommendations, Semester 1 from this conversation or Semester 2 from your profile?",
+            "source_ids": []
+          }
+        }
+      ]
+    },
+    "recode": {
+      "dataset": "data/public/demo_subjects.json",
+      "turns": [
+        {
+          "question": "How many credits is AMA1611 in 2024/25?",
+          "plan": {"mode": "new", "actions": [{"type": "credits", "academic_year": "2024/25", "subjects": ["AMA1611"]}]},
+          "expect": {"actions": [{"type": "credits", "status": "succeeded", "subject_ids": ["sm-003"], "academic_year": "2024/25", "tool_results": [{"version": {"code": "AMA1611", "credits": 3}}]}], "preview_completed": null},
+          "expected": {
+            "resolution": ["AMA1611", "2024/25", ["AMA1611"]],
+            "answer_contains": ["AMA1611 (Data Analytics Fundamentals) in 2024/25. 3 credits."],
+            "source_ids": ["SDF_AMA1611", "ME_SDF_AMA1611_2024_25"]
+          }
+        },
+        {
+          "question": "What about 2026/27?",
+          "plan": {"mode": "new", "actions": [{"type": "credits", "academic_year": "2026/27", "subjects": ["AMA1611"]}]},
+          "expect": {"actions": [{"type": "credits", "status": "succeeded", "subject_ids": ["sm-003"], "academic_year": "2026/27", "tool_results": [{"version": {"code": "DSAI1102", "credits": 3}}]}], "preview_completed": null},
+          "expected": {
+            "resolution": ["AMA1611", "2026/27", ["DSAI1102"]],
+            "answer_contains": ["AMA1611 resolves to DSAI1102 in 2026/27.", "3 credits."],
+            "source_ids": ["DSAI_PREVIOUS_AMA1611", "ME_RECODE_AMA1611_2025_26", "SDF_DSAI1102", "DSAI_OFFER_DSAI1102"]
+          }
+        }
+      ]
+    },
+    "unknown": {
+      "dataset": "data/public/demo_subjects.json",
+      "turns": [
+        {
+          "question": "How many credits is AMA9999?",
+          "plan": {"mode": "new", "actions": [{"type": "credits", "subjects": ["AMA9999"]}]},
+          "expect": {"actions": [{"type": "credits", "status": "clarification", "subject_ids": [], "academic_year": "2026/27", "tool_results": []}], "preview_completed": null, "conversation": {"pending_task": {"missing": ["subjects"]}}},
+          "expected": {
+            "resolution": ["AMA9999", "2026/27", []],
+            "first_issue": "subject_resolution",
+            "clarification": "I'm using 2026/27, the academic year of your profile's target term.\n\nI couldn't find a subject identity for AMA9999 in the catalogue.\n\nWhat is its subject code or full title?",
+            "source_ids": []
+          }
+        }
+      ]
+    }
+  }
+}

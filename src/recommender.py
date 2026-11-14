@@ -28,8 +28,8 @@ def normalize_interest(value: str) -> str:
     return re.sub(r"[-\s]+", "_", value.strip().casefold())
 
 
-def _interest_match(content: SubjectContent | None, interests: set[str]) -> tuple[float, str]:
-    if content is None:
+def interest_match(content: SubjectContent | None, interests: set[str]) -> tuple[float, str]:
+    if content is None or not content.topic_tags:
         return 0, "Interest match unknown: verified syllabus tags are unavailable."
     if not interests:
         return 0, "No interests selected."
@@ -107,7 +107,7 @@ def recommendation_lists(
             verified = version.verification_status == "verified"
             content = view.content if verified else None
             assessment = view.assessment if verified else None
-            interest_score, interest_reason = _interest_match(content, interests)
+            interest_score, interest_reason = interest_match(content, interests)
             assessment_score, assessment_reason = _assessment_match(assessment, profile.assessment_preferences)
             programme_score = float(relevant is not None and subject_id in relevant)
             if relevant is None:

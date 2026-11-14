@@ -14,13 +14,16 @@ from .models import (
     OfferingStatus,
     PlanReport,
     ProfileChange,
+    ProfilePreview,
     RecommendationDelta,
     SetAssessmentPreferences,
     SetCreditCap,
     SetInterests,
     SimulationResult,
     StudentProfile,
+    SubjectIdentityMatch,
     SubjectListChange,
+    UpdatePreferences,
 )
 from .recommender import recommend_subjects
 from .repository import open_repository
@@ -93,10 +96,48 @@ def validate_plan(profile: StudentProfile) -> PlanReport:
     )
 
 
-def simulate_profile_change(
+def preview_profile_change(
     profile: StudentProfile, change: ProfileChange, *, graph_subject_id: str | None = None,
-) -> SimulationResult:
-    """Preview the change, with an optional subject for the graph comparison."""
+    proposed_subject: SubjectIdentityMatch | None = None, chat_target_subject_id: str | None = None,
+    refreshed: bool = False,
+) -> ProfilePreview:
+    base = profile.model_copy(deep=True)
+    result = simulate_profile_change(base, change, graph_subject_id=graph_subject_id)
+    plan_before = None
+    interests_without_tags = []
+    if isinstance(change.root, UpdatePreferences):
+        plan_before = validate_plan(base)
+        year, _ = target_academic_term(base)
+        with open_repository() as repository:
+            tags = set(repository.topic_tags(year))
+        interests_without_tags = [tag for tag in (change.root.interests or []) if tag not in tags]
+    return ProfilePreview(
+        base_profile=base,
+        change=change,
+        graph_subject_id=graph_subject_id,
+        result=result,
+        refreshed=refreshed,
+        proposed_subject=proposed_subject,
+        chat_target_subject_id=chat_target_subject_id,
+        plan_before=plan_before,
+        interests_without_tags=interests_without_tags,
+    )
+
+
+def apply_profile_preview(
+    profile: StudentProfile, preview: ProfilePreview, *, graph_subject_id: str | None = None,
+) -> tuple[StudentProfile, ProfilePreview | None]:
+    """Commit a current preview or return a refreshed preview for confirmation."""
+    if preview.is_current(profile, graph_subject_id):
+        return preview.result.updated_profile.model_copy(deep=True), None
+    return profile, preview_profile_change(
+        profile, preview.change, graph_subject_id=graph_subject_id, refreshed=True,
+        proposed_subject=preview.proposed_subject, chat_target_subject_id=preview.chat_target_subject_id,
+    )
+
+
+def profile_with_change(profile: StudentProfile, change: ProfileChange) -> StudentProfile:
+    """Return a copy with the typed change applied."""
     updated = profile.model_copy(deep=True)
     payload = change.root
     match payload:
@@ -113,7 +154,23 @@ def simulate_profile_change(
             updated.assessment_preferences = preferences.model_copy(deep=True)
         case SetCreditCap(max_credits=cap):
             updated.max_credits = cap
+        case UpdatePreferences():
+            if payload.interests is not None:
+                updated.interests = list(dict.fromkeys(payload.interests))
+            if payload.max_credits is not None:
+                updated.max_credits = payload.max_credits
+            fields = ("prefer_project_based", "avoid_final_exam")
+            updated.assessment_preferences = updated.assessment_preferences.model_copy(update={
+                field: getattr(payload, field) for field in fields if getattr(payload, field) is not None
+            })
+    return updated
 
+
+def simulate_profile_change(
+    profile: StudentProfile, change: ProfileChange, *, graph_subject_id: str | None = None
+) -> SimulationResult:
+    """Preview the change, with an optional subject for the graph comparison."""
+    updated = profile_with_change(profile, change)
     year, _ = target_academic_term(profile)
     eligibility_deltas = []
     with open_repository() as repository:

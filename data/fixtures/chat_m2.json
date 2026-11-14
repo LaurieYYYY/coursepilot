@@ -1,0 +1,439 @@
+{
+  "m2_ama1751": {
+    "dataset": "data/public/demo_subjects.json",
+    "turns": [
+      {
+        "question": "Can I take AMA3602?",
+        "plan": {"mode": "new", "actions": [{"type": "eligibility", "subjects": ["AMA3602"]}]},
+        "expect": {
+          "actions": [
+            {
+              "type": "eligibility",
+              "status": "succeeded",
+              "profile_source": "confirmed",
+              "subject_ids": ["sm-001"],
+              "effective_profile": {"target_term": "2026/27-S2", "completed_subject_ids": []},
+              "source_ids": ["SDF_RULE_AMA3602", "AMA_OFFER_AMA3602"],
+              "tool_results": [{"subject_id": "sm-001", "status": "ineligible"}]
+            }
+          ],
+          "preview_completed": null
+        }
+      },
+      {
+        "question": "I forgot that I had took AMA1751, what else do I need?",
+        "plan": {
+          "mode": "new",
+          "actions": [
+            {"type": "propose_completed", "subject": "AMA1751"},
+            {"type": "prerequisites", "profile": {"kind": "action_preview", "action": 1}}
+          ]
+        },
+        "reply": {"sections": [{"evidence_id": 2, "layout": "requirements_first"}]},
+        "expect": {
+          "actions": [
+            {"type": "propose_completed", "status": "succeeded", "subject_ids": ["sm-011"]},
+            {
+              "type": "prerequisites",
+              "status": "succeeded",
+              "profile_source": "pending_preview",
+              "subject_ids": ["sm-001"],
+              "effective_profile": {"target_term": "2026/27-S2", "completed_subject_ids": ["sm-011"]},
+              "source_ids": ["SDF_RULE_AMA3602", "AMA_OFFER_AMA3602"],
+              "tool_results": [{"subject_id": "sm-001", "status": "ineligible"}]
+            }
+          ],
+          "preview_completed": ["sm-011"],
+          "generated_contains": [
+            "Semester 2 of 2026/27", "Using your pending preview to add AMA1751",
+            "Mathematics group** is satisfied by AMA1751", "Statistics group** still requires one of (AMA1501, AMA1602, DSAI1102, AMA1616, DSAI1103, AMA2634)",
+            "**ineligible**", "Co-requisite information has not been verified.", "Use Apply or Cancel in What-if."
+          ],
+          "template_contains": [
+            "Counting AMA1751 as completed satisfies a pre-requisite group.",
+            "one of (AMA1501, AMA1602, DSAI1102, AMA1616, DSAI1103, AMA2634)",
+            "Co-requisite information has not been verified."
+          ]
+        }
+      }
+    ]
+  },
+  "m2_compound": {
+    "dataset": "data/public/demo_subjects.json",
+    "interests": ["data visualization"],
+    "turns": [
+      {
+        "question": "I finished AMA1751. With that included, can I take AMA3602, and what do you recommend for Semester 1 in 2026/27?",
+        "plan": {
+          "mode": "new",
+          "actions": [
+            {"type": "propose_completed", "subject": "AMA1751"},
+            {
+              "type": "eligibility",
+              "subjects": ["AMA3602"],
+              "profile": {"kind": "action_preview", "action": 1}
+            },
+            {
+              "type": "recommendation",
+              "profile": {"kind": "action_preview", "action": 1},
+              "semesters": ["S1"],
+              "academic_year": "2026/27"
+            }
+          ]
+        },
+        "reply": {"sections": [
+          {"evidence_id": 3, "layout": "shortlist_first"},
+          {"evidence_id": 2, "layout": "answer_first"}
+        ]},
+        "expect": {
+          "actions": [
+            {"type": "propose_completed", "status": "succeeded", "subject_ids": ["sm-011"]},
+            {
+              "type": "eligibility",
+              "status": "succeeded",
+              "profile_source": "pending_preview",
+              "subject_ids": ["sm-001"],
+              "effective_profile": {"target_term": "2026/27-S2", "completed_subject_ids": ["sm-011"]},
+              "source_ids": ["SDF_RULE_AMA3602", "AMA_OFFER_AMA3602"],
+              "tool_results": [{"subject_id": "sm-001", "status": "ineligible"}]
+            },
+            {
+              "type": "recommendation",
+              "status": "succeeded",
+              "profile_source": "pending_preview",
+              "effective_profile": {"target_term": "2026/27-S1", "completed_subject_ids": ["sm-011"]},
+              "tool_results": [{"code": "DSAI1102"}, {"code": "AMA1100"}, {"code": "AMA1707"}]
+            }
+          ],
+          "preview_completed": ["sm-011"],
+          "template_contains": ["Using your pending preview to add AMA1751", "Recommended subjects for Semester 1"],
+          "generated_contains": [
+            "Semester 2 of 2026/27", "**ineligible**", "Using your pending preview to add AMA1751",
+            "Semester 1", "1. DSAI1102.", "2. AMA1100.", "3. AMA1707.",
+            "SDF_CONTENT_DSAI1102", "SDF_RULE_AMA3602", "Use Apply or Cancel in What-if."
+          ]
+        }
+      },
+      {
+        "question": "Show me the assessments for AMA3602 and DSAI1102 in 2026/27.",
+        "plan": {"mode": "new", "actions": [{"type": "assessment", "subjects": ["AMA3602", "DSAI1102"]}]},
+        "reply": {"sections": [{"evidence_id": 1, "layout": "assessment_first"}]},
+        "expect": {
+          "actions": [{"type": "assessment", "status": "succeeded", "subject_ids": ["sm-001", "sm-003"]}],
+          "preview_completed": ["sm-011"],
+          "generated_contains": [
+            "Computer Assignments 20%, Test 20%, Examination 60%",
+            "Assessment information is missing for DSAI1102", "[SDF_ASSESS_AMA3602, AMA_OFFER_AMA3602]"
+          ]
+        }
+      },
+      {
+        "question": "Compare these two and tell me which suits my interests",
+        "plan": {"mode": "new", "actions": [{"type": "comparison", "match_interests": true}]},
+        "reply": {"sections": [{"evidence_id": 1, "layout": "interests_first"}]},
+        "expect": {
+          "actions": [
+            {
+              "type": "comparison",
+              "status": "succeeded",
+              "subject_ids": ["sm-001", "sm-003"],
+              "profile_source": "confirmed",
+              "effective_profile": {"interests": ["data visualization"]},
+              "source_ids": ["SDF_ASSESS_AMA3602", "AMA_OFFER_AMA3602", "SDF_AMA3602", "SDF_DSAI1102", "DSAI_OFFER_DSAI1102", "SDF_CONTENT_DSAI1102"]
+            }
+          ],
+          "preview_completed": ["sm-011"],
+          "generated_contains": [
+            "Computer Assignments 20%, Test 20%, Examination 60%", "Assessment information is missing for DSAI1102",
+            "AMA3602. Interest match unknown", "DSAI1102. Matched interests: data_visualization.",
+            "A comparative interest match requires verified syllabus tags for each subject.",
+            "[SDF_ASSESS_AMA3602, AMA_OFFER_AMA3602]", "[SDF_CONTENT_DSAI1102, DSAI_OFFER_DSAI1102]"
+          ],
+          "answer_contains": [
+            "Computer Assignments 20%, Test 20%, Examination 60%",
+            "Assessment information is missing for DSAI1102",
+            "AMA3602. Interest match unknown",
+            "DSAI1102. Matched interests: data_visualization.",
+            "A comparative interest match requires verified syllabus tags for each subject."
+          ]
+        }
+      }
+    ]
+  },
+  "m2_semester_plain": {
+    "dataset": "data/public/demo_subjects.json",
+    "turns": [
+      {
+        "question": "After I complete AMA1751, can I take AMA3602 in 2026/27 Semesters 1 and 2?",
+        "plan": {
+          "mode": "new",
+          "actions": [
+            {
+              "type": "eligibility",
+              "subjects": ["AMA3602"],
+              "profile": {"kind": "hypothetical", "add_completed": ["AMA1751"]},
+              "semesters": ["S1", "S2"]
+            }
+          ]
+        },
+        "expect": {
+          "actions": [
+            {
+              "type": "eligibility",
+              "status": "clarification",
+              "subject_ids": ["sm-001"],
+              "profile_source": "hypothetical",
+              "academic_year": "2026/27",
+              "tool_results": []
+            }
+          ],
+          "preview_completed": null,
+          "answer_contains": ["Which one semester in 2026/27"]
+        }
+      },
+      {
+        "question": "Semester 1.",
+        "plan": {"mode": "continue", "updates": {"semesters": ["S1"]}},
+        "expect": {
+          "actions": [
+            {
+              "type": "eligibility",
+              "status": "succeeded",
+              "profile_source": "hypothetical",
+              "subject_ids": ["sm-001"],
+              "effective_profile": {"target_term": "2026/27-S1", "completed_subject_ids": ["sm-011"]},
+              "source_ids": ["SDF_RULE_AMA3602", "AMA_OFFER_AMA3602"],
+              "tool_results": [{"subject_id": "sm-001", "status": "ineligible"}]
+            }
+          ],
+          "preview_completed": null,
+          "answer_contains": [
+            "Co-requisite information has not been verified."
+          ],
+          "answer_matches": ["mathematics group is satisfied by ama1751|counting ama1751 as completed satisfies a pre-requisite group"]
+        }
+      },
+      {
+        "question": "Can I take AMA3602 on my confirmed profile in Semester 1?",
+        "plan": {"mode": "new", "actions": [{"type": "eligibility", "subjects": ["AMA3602"]}]},
+        "expect": {
+          "actions": [
+            {
+              "type": "eligibility",
+              "status": "succeeded",
+              "profile_source": "confirmed",
+              "subject_ids": ["sm-001"],
+              "effective_profile": {"target_term": "2026/27-S1", "completed_subject_ids": []},
+              "source_ids": ["SDF_RULE_AMA3602", "AMA_OFFER_AMA3602"],
+              "tool_results": [{"subject_id": "sm-001", "status": "ineligible"}]
+            }
+          ],
+          "preview_completed": null
+        }
+      }
+    ]
+  },
+  "m2_semester_please": {
+    "dataset": "data/public/demo_subjects.json",
+    "turns": [
+      {
+        "question": "After I complete AMA1751, can I take AMA3602 in 2026/27 Semesters 1 and 2?",
+        "plan": {
+          "mode": "new",
+          "actions": [
+            {
+              "type": "eligibility",
+              "subjects": ["AMA3602"],
+              "profile": {"kind": "hypothetical", "add_completed": ["AMA1751"]},
+              "semesters": ["S1", "S2"]
+            }
+          ]
+        },
+        "expect": {
+          "actions": [
+            {
+              "type": "eligibility",
+              "status": "clarification",
+              "subject_ids": ["sm-001"],
+              "profile_source": "hypothetical",
+              "academic_year": "2026/27",
+              "tool_results": []
+            }
+          ],
+          "preview_completed": null,
+          "answer_contains": ["Which one semester in 2026/27"]
+        }
+      },
+      {
+        "question": "Semester 1, please.",
+        "plan": {"mode": "continue", "updates": {"semesters": ["S1"]}},
+        "expect": {
+          "actions": [
+            {
+              "type": "eligibility",
+              "status": "succeeded",
+              "profile_source": "hypothetical",
+              "subject_ids": ["sm-001"],
+              "effective_profile": {"target_term": "2026/27-S1", "completed_subject_ids": ["sm-011"]},
+              "source_ids": ["SDF_RULE_AMA3602", "AMA_OFFER_AMA3602"],
+              "tool_results": [{"subject_id": "sm-001", "status": "ineligible"}]
+            }
+          ],
+          "preview_completed": null,
+          "answer_contains": [
+            "Co-requisite information has not been verified."
+          ],
+          "answer_matches": ["mathematics group is satisfied by ama1751|counting ama1751 as completed satisfies a pre-requisite group"]
+        }
+      },
+      {
+        "question": "Can I take AMA3602 on my confirmed profile in Semester 1?",
+        "plan": {"mode": "new", "actions": [{"type": "eligibility", "subjects": ["AMA3602"]}]},
+        "expect": {
+          "actions": [
+            {
+              "type": "eligibility",
+              "status": "succeeded",
+              "profile_source": "confirmed",
+              "subject_ids": ["sm-001"],
+              "effective_profile": {"target_term": "2026/27-S1", "completed_subject_ids": []},
+              "source_ids": ["SDF_RULE_AMA3602", "AMA_OFFER_AMA3602"],
+              "tool_results": [{"subject_id": "sm-001", "status": "ineligible"}]
+            }
+          ],
+          "preview_completed": null
+        }
+      }
+    ]
+  },
+  "m2_semester_with_year": {
+    "dataset": "data/public/demo_subjects.json",
+    "turns": [
+      {
+        "question": "After I complete AMA1751, can I take AMA3602 in 2026/27 Semesters 1 and 2?",
+        "plan": {
+          "mode": "new",
+          "actions": [
+            {
+              "type": "eligibility",
+              "subjects": ["AMA3602"],
+              "profile": {"kind": "hypothetical", "add_completed": ["AMA1751"]},
+              "semesters": ["S1", "S2"]
+            }
+          ]
+        },
+        "expect": {
+          "actions": [
+            {
+              "type": "eligibility",
+              "status": "clarification",
+              "subject_ids": ["sm-001"],
+              "profile_source": "hypothetical",
+              "academic_year": "2026/27",
+              "tool_results": []
+            }
+          ],
+          "preview_completed": null,
+          "answer_contains": ["Which one semester in 2026/27"]
+        }
+      },
+      {
+        "question": "Semester 1 in 2026/27.",
+        "plan": {"mode": "continue", "updates": {"semesters": ["S1"], "academic_year": "2026/27"}},
+        "expect": {
+          "actions": [
+            {
+              "type": "eligibility",
+              "status": "succeeded",
+              "profile_source": "hypothetical",
+              "subject_ids": ["sm-001"],
+              "effective_profile": {"target_term": "2026/27-S1", "completed_subject_ids": ["sm-011"]},
+              "source_ids": ["SDF_RULE_AMA3602", "AMA_OFFER_AMA3602"],
+              "tool_results": [{"subject_id": "sm-001", "status": "ineligible"}]
+            }
+          ],
+          "preview_completed": null,
+          "answer_contains": [
+            "Co-requisite information has not been verified."
+          ],
+          "answer_matches": ["mathematics group is satisfied by ama1751|counting ama1751 as completed satisfies a pre-requisite group"]
+        }
+      },
+      {
+        "question": "Can I take AMA3602 on my confirmed profile in Semester 1?",
+        "plan": {"mode": "new", "actions": [{"type": "eligibility", "subjects": ["AMA3602"]}]},
+        "expect": {
+          "actions": [
+            {
+              "type": "eligibility",
+              "status": "succeeded",
+              "profile_source": "confirmed",
+              "subject_ids": ["sm-001"],
+              "effective_profile": {"target_term": "2026/27-S1", "completed_subject_ids": []},
+              "source_ids": ["SDF_RULE_AMA3602", "AMA_OFFER_AMA3602"],
+              "tool_results": [{"subject_id": "sm-001", "status": "ineligible"}]
+            }
+          ],
+          "preview_completed": null
+        }
+      }
+    ]
+  },
+  "m2_remove_hypothesis": {
+    "dataset": "data/public/demo_subjects.json",
+    "completed_subject_ids": ["sm-003"],
+    "turns": [
+      {
+        "question": "I finished AMA1751.",
+        "plan": {"mode": "new", "actions": [{"type": "propose_completed", "subject": "AMA1751"}]},
+        "expect": {"actions": [{"type": "propose_completed", "status": "succeeded"}], "preview_completed": ["sm-003", "sm-011"]}
+      },
+      {
+        "question": "Suppose I haven't taken DSAI1102. Can I take AMA3602?",
+        "plan": {
+          "mode": "new",
+          "actions": [
+            {
+              "type": "eligibility",
+              "subjects": ["AMA3602"],
+              "profile": {"kind": "hypothetical", "remove_completed": ["DSAI1102"]}
+            }
+          ]
+        },
+        "expect": {
+          "actions": [
+            {
+              "type": "eligibility",
+              "status": "succeeded",
+              "profile_source": "hypothetical",
+              "subject_ids": ["sm-001"],
+              "effective_profile": {"target_term": "2026/27-S2", "completed_subject_ids": []},
+              "source_ids": ["SDF_RULE_AMA3602", "AMA_OFFER_AMA3602"],
+              "tool_results": [{"subject_id": "sm-001", "status": "ineligible"}]
+            }
+          ],
+          "preview_completed": ["sm-003", "sm-011"],
+          "answer_contains": ["assume you haven't completed DSAI1102"]
+        }
+      },
+      {
+        "question": "Can I take AMA3602?",
+        "plan": {"mode": "new", "actions": [{"type": "eligibility", "subjects": ["AMA3602"]}]},
+        "expect": {
+          "actions": [
+            {
+              "type": "eligibility",
+              "status": "succeeded",
+              "profile_source": "confirmed",
+              "subject_ids": ["sm-001"],
+              "effective_profile": {"target_term": "2026/27-S2", "completed_subject_ids": ["sm-003"]},
+              "source_ids": ["SDF_RULE_AMA3602", "AMA_OFFER_AMA3602"],
+              "tool_results": [{"subject_id": "sm-001", "status": "ineligible"}]
+            }
+          ],
+          "preview_completed": ["sm-003", "sm-011"]
+        }
+      }
+    ]
+  }
+}

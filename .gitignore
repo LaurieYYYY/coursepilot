@@ -25,3 +25,6 @@ __pycache__/
 *.sqlite3-*
 
 .DS_Store
+
+# Generated submission package
+/dist/

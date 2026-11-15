@@ -1,6 +1,14 @@
 # #9 评估与部署记录
 
-本页的 B13 和 L06 保留 2026-11-12 实测的旧版 What-if 路径。新版 **Add a completed subject** 的验收步骤见 [README](../README.md#what-if-与页面-chatbot)。
+## CoursePilot 提交版复验
+
+2026-11-14 · 合并两份公开 JSON 后导入 **139 条**记录，SQLite 完整性和外键检查通过。Streamlit AppTest 验证 Target subject 有 10 门 2026/27 科目，新增 6 门均可解析、查到学分、考核、大纲和 Semester 2 开课来源。空白档案实测主推荐为 AMA1707、DSAI1102，分数同为 0。加入已修 AMA1751 并选择 Data visualization 后，DSAI1102 排第一。
+
+使用模拟 LLM 响应跑通旧课号查询、聊天预览与 Apply、先修图联动，以及 6 学分计划在预览 3 学分上限时的校验与 Cancel。全量 pytest **287/287**。历史对话评估保留原 fixture 数据，模拟四项指标均为 **40/40**。扩充版尚待真实 LLM 彩排。 [演示脚本](final-demo-script.md) · [扩充数据核验](demo-data-review.md)
+
+## #9 历史验收
+
+本页的 B13 和 L06 保留 2026-11-12 实测的旧版 What-if 路径。新版 **Add a completed subject** 的操作见 [Demo Script](final-demo-script.md)。
 
 2026-11-11 · macOS · 合成库 17 条记录，本地复核库 463 条记录。每个用例按表中的结果和来源验收，符合预期的 Unknown 计为通过。
 
@@ -373,7 +381,7 @@ python -m scripts.evaluate_chat --replay /tmp/studymate-m4-live.jsonl \
 
 ### 线上验收路径
 
-完成 [数据签核](demo-data-review.md) 后，在干净 checkout 运行 `python -m scripts.import_sqlite` 和 `python -m streamlit run app.py`。按 [README](../README.md#从干净-checkout-启动与部署) 配置 GitHub remote、推送 `main`、创建 Cloud 应用并填写 Secrets。在部署地址逐步核对：
+完成 [数据签核](demo-data-review.md) 后，在干净 checkout 运行 `python -m scripts.import_sqlite` 和 `python -m streamlit run app.py`。推送 `main` 后按 README 配置 Cloud 应用的入口和 Secrets，再在部署地址逐步核对。 [运行说明](../README.md#run-locally)
 
 1. **旧课号查询**。按 B01–B02 提问，核对历史版本、改码和来源。
 2. **先修图**。按 B09 选择 AMA3602 与两门已修课，核对图和 Unknown 原因。

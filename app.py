@@ -1,4 +1,4 @@
-"""Streamlit entry point for the StudyMate explorer, planner, and Chatbot."""
+"""Streamlit entry point for CoursePilot."""
 
 import json
 import os
@@ -11,12 +11,12 @@ import streamlit as st
 
 from scripts.import_sqlite import build_database, public_inputs
 from src.chat import run_chat
-from src.constraints import ELIGIBILITY_REASON_TEXT, target_academic_year
+from src.constraints import ELIGIBILITY_REASON_TEXT, target_academic_term, target_academic_year
 from src.graph import explain_prerequisites
 from src.models import (
     AssessmentPreferences, ChatMessage, ConversationState, EligibilityReport, EligibilityStatus, GraphView,
-    PREFERENCE_FIELDS, PlanReport, ProfileChange, Recommendation, SetCreditCap,
-    StudentProfile, SubjectListChange, UpdatePreferences,
+    PREFERENCE_FIELDS, PlanReport, ProfileChange, ProfilePreview, Recommendation, SetCreditCap,
+    StudentProfile, SubjectListChange, SubjectVersion, UpdatePreferences,
 )
 from src.planner import apply_profile_preview, preview_profile_change, validate_plan
 from src.recommender import normalize_interest, recommendation_lists
@@ -34,6 +34,43 @@ RESTRICTIONS = {
     "exclusion": "Exclusion",
     "corequisite": "Co-requisite",
 }
+SEMESTERS = {"S1": "Semester 1", "S2": "Semester 2", "S3": "Summer Term"}
+PROGRAMME_NAMES = {"AMA_APPLIED_MATH": "Applied Mathematics"}
+
+PAGE_STYLES = """
+<style>
+    [data-testid="stMainBlockContainer"] {
+        max-width: 72rem;
+        padding-top: 3.5rem;
+        padding-bottom: 2rem;
+    }
+    .st-key-coursepilot-brand {
+        padding: 1.1rem 1.4rem 1.25rem;
+        border-radius: 1rem;
+        background: linear-gradient(115deg, #172554, #1e3a8a);
+    }
+    .st-key-coursepilot-brand h1 {
+        color: #fff;
+        font-size: clamp(1.85rem, 4vw, 2.6rem);
+        letter-spacing: -.045em;
+        padding: 0;
+    }
+    .st-key-coursepilot-brand p {
+        color: #e0e7ff;
+        margin-bottom: 0;
+    }
+    [data-testid="stTabs"] [role="tablist"] {
+        overflow-x: auto;
+    }
+    [data-testid="stTabs"] [role="tab"] {
+        flex-shrink: 0;
+        min-height: 2.75rem;
+    }
+    [data-testid="stTabs"] [role="tabpanel"] {
+        padding-top: .3rem;
+    }
+</style>
+"""
 
 
 def update_completed_subjects() -> None:
@@ -72,7 +109,9 @@ def render_graph(graph: GraphView) -> None:
     lines = [
         "digraph {",
         "rankdir=LR;",
-        'node [shape=box, style=filled, color="#475569", fontcolor="#0f172a"];',
+        'graph [nodesep=0.32, ranksep=0.48];',
+        'node [shape=box, style="rounded,filled", color="#475569", fontcolor="#0f172a", fontname="Helvetica"];',
+        'edge [color="#64748b"];',
     ]
     for node in graph.nodes:
         status = graph.node_statuses[node.id]
@@ -88,16 +127,18 @@ def render_graph(graph: GraphView) -> None:
 
 
 def render_summary(report: EligibilityReport, labels: dict[str, str]) -> None:
-    st.subheader("Eligibility")
-    st.write(f"**Overall eligibility** · {report.status.value.capitalize()}")
-    steps = {step.operation: step for step in report.proof_trace if step.operation in RESTRICTIONS}
-    result_labels = {"satisfied": "Satisfied", "missing": "Unmet", "unknown": "Unknown"}
-    for kind, column in zip(RESTRICTIONS, st.columns(len(RESTRICTIONS))):
-        step = steps.get(kind)
-        result = result_labels[step.result] if step else "Unknown"
-        column.write(f"**{RESTRICTIONS[kind]}** · {result}")
-
-    render_eligibility_details(report, labels)
+    with st.container(border=True):
+        st.write(f"**Overall eligibility** · {report.status.value.capitalize()}")
+        steps = {step.operation: step for step in report.proof_trace if step.operation in RESTRICTIONS}
+        result_labels = {"satisfied": "Satisfied", "missing": "Unmet", "unknown": "Unknown"}
+        outcomes = [
+            f"{label} · {result_labels[steps[kind].result] if kind in steps else 'Unknown'}"
+            for kind, label in RESTRICTIONS.items()
+        ]
+        st.caption("  |  ".join(outcomes))
+        if report.status != EligibilityStatus.ELIGIBLE:
+            with st.expander("Eligibility details"):
+                render_eligibility_details(report, labels)
 
 
 def render_eligibility_details(report: EligibilityReport, labels: dict[str, str]) -> None:
@@ -109,9 +150,7 @@ def render_eligibility_details(report: EligibilityReport, labels: dict[str, str]
         ("Conflicting subjects", report.conflicts),
     ):
         if subjects:
-            st.write(f"**{heading}**")
-            for subject_id in subjects:
-                st.text(labels.get(subject_id, subject_id))
+            st.caption(f"{heading} · " + " | ".join(labels.get(subject_id, subject_id) for subject_id in subjects))
 
 
 def render_sources(source_ids: list[str]) -> None:
@@ -121,31 +160,34 @@ def render_sources(source_ids: list[str]) -> None:
     with open_repository() as repository:
         for source_id in source_ids:
             source = repository.get_source_ref(source_id)
-            st.write(f"**{source.document_title}** · {source.page_or_section}")
-            st.caption(f"{source.academic_year} · {source.source_id}")
-            if source.url_or_document.startswith(("https://", "http://")):
-                st.link_button("Open source", source.url_or_document)
-            else:
-                st.text(source.url_or_document)
+            with st.container(horizontal=True, horizontal_alignment="right", vertical_alignment="center"):
+                with st.container(width="stretch"):
+                    st.write(f"**{source.document_title}** · {source.page_or_section}")
+                    st.caption(f"{source.academic_year} · {source.source_id}")
+                    if not source.url_or_document.startswith(("https://", "http://")):
+                        st.text(source.url_or_document)
+                if source.url_or_document.startswith(("https://", "http://")):
+                    st.link_button("Open source", source.url_or_document)
 
 
 def render_plan(plan: PlanReport, labels: dict[str, str], *, editable: bool = False) -> None:
     total = "Unknown" if plan.total_credits is None else f"{plan.total_credits:g}"
-    st.metric("Total credits", total)
-    st.write(f"**Plan status** · {plan.status.capitalize()} · Credit cap {plan.credit_cap:g}")
+    with st.container(horizontal=True, vertical_alignment="center"):
+        st.metric("Total credits", total, width="content")
+        st.write(f"**{plan.status.capitalize()}** · Credit cap {plan.credit_cap:g}")
     for violation in plan.violations:
         st.error(violation)
     for warning in plan.warnings:
         st.warning(warning)
     if not plan.per_subject_reports:
-        st.caption("Your plan is empty.")
+        st.caption("Add a recommended subject to start your plan.")
     for report in plan.per_subject_reports:
         subject_id = report.subject_id
         label = labels.get(subject_id, subject_id)
         st.write(f"**{label}** · Eligibility {report.status.value}")
-        render_eligibility_details(report, labels)
-        if report.source_ids:
-            st.caption(f"Sources · {', '.join(report.source_ids)}")
+        if report.status != EligibilityStatus.ELIGIBLE:
+            with st.expander(f"Eligibility details · {label}"):
+                render_eligibility_details(report, labels)
         if editable:
             st.button(
                 f"Remove {label}", key=f"remove_{subject_id}",
@@ -153,25 +195,28 @@ def render_plan(plan: PlanReport, labels: dict[str, str], *, editable: bool = Fa
             )
 
 
-def render_planner(profile: StudentProfile, labels: dict[str, str]) -> None:
+def render_planner(profile: StudentProfile, labels: dict[str, str], term_label: str) -> None:
     ranked, pending = recommendation_lists(profile)
     plan = validate_plan(profile)
 
-    st.header(f"Semester Planner · {profile.target_term}")
-    recommendations, selected = st.columns(2)
+    st.subheader("Interactive Semester Planner")
+    st.caption(term_label)
+    recommendations, selected = st.columns((3, 2), gap="medium")
     with recommendations:
-        st.subheader("Recommended subjects")
+        st.markdown("**Recommended subjects**")
         if not ranked:
-            st.info("No individually eligible subjects have a verified listing for this term.")
+            st.info("No eligible subjects with a verified listing for this term.")
         for rank, item in enumerate(ranked, start=1):
-            st.write(f"**{rank}. {labels.get(item.subject_id, item.code)}** · Score {item.score:.3f}")
-            for reason in item.reasons:
-                st.caption(reason)
-            in_plan = item.subject_id in profile.selected_subject_ids
-            st.button(
-                "In plan" if in_plan else f"Add {item.code}", key=f"add_{item.subject_id}",
-                disabled=in_plan, on_click=edit_plan, args=(item.subject_id, True),
-            )
+            with st.container(border=True):
+                st.write(f"**{rank}. {labels.get(item.subject_id, item.code)}**")
+                in_plan = item.subject_id in profile.selected_subject_ids
+                st.button(
+                    "In plan" if in_plan else f"Add {item.code}", key=f"add_{item.subject_id}",
+                    disabled=in_plan, on_click=edit_plan, args=(item.subject_id, True),
+                )
+                with st.expander(f"Why this subject? · Score {item.score:.3f}"):
+                    for reason in item.reasons:
+                        st.caption(reason)
         if pending:
             with st.expander("Subjects to verify"):
                 for item in pending:
@@ -183,8 +228,9 @@ def render_planner(profile: StudentProfile, labels: dict[str, str]) -> None:
                         st.caption(reason)
 
     with selected:
-        st.subheader("Selected plan")
-        render_plan(plan, labels, editable=True)
+        st.markdown("**Selected plan**")
+        with st.container(border=True):
+            render_plan(plan, labels, editable=True)
 
     sources = list(dict.fromkeys(
         source_id for item in [*ranked, *pending, plan]
@@ -224,9 +270,12 @@ def create_preview(change: ProfileChange | None) -> None:
 
 
 def render_what_if(profile: StudentProfile, labels: dict[str, str], target: str | None) -> None:
-    st.header("What-if")
-    st.caption("Preview how completing a subject or changing your credit cap would affect your plan.")
-    action = st.selectbox("Change to preview", ["Add a completed subject", "Adjust the credit cap"])
+    st.subheader("Try a change")
+    st.caption("Your profile updates only when you apply a preview.")
+    action = st.radio(
+        "Change to preview", ["Add a completed subject", "Adjust the credit cap"],
+        horizontal=True, label_visibility="collapsed",
+    )
     change = None
     if action == "Add a completed subject":
         options = sorted(labels.keys() - set(profile.completed_subject_ids), key=labels.get)
@@ -246,7 +295,7 @@ def render_what_if(profile: StudentProfile, labels: dict[str, str], target: str 
         )
         change = ProfileChange(SetCreditCap(type="set_credit_cap", max_credits=cap))
 
-    st.button("Preview", disabled=change is None, on_click=create_preview, args=(change,))
+    st.button("Preview", type="primary", disabled=change is None, on_click=create_preview, args=(change,))
 
     render_pending_preview(profile, labels, target, location="what_if")
 
@@ -291,6 +340,32 @@ def render_pending_preview(
         st.info("Preview refreshed. Review the updated results and click Apply to confirm.")
 
     result = preview.result
+    if location == "chat":
+        st.caption(
+            f"Eligibility changes · {len(result.eligibility_deltas)}  |  "
+            f"Ranking changes · {len(result.recommendation_deltas)}  |  "
+            f"Plan after change · {result.plan_report.status.capitalize()}"
+        )
+        for violation in result.plan_report.violations:
+            st.error(violation)
+        for warning in result.plan_report.warnings:
+            st.warning(warning)
+        st.caption("See the What-if tab for the full preview.")
+    else:
+        render_preview_impact(preview, labels)
+    with st.container(horizontal=True):
+        st.button(
+            "Apply", type="primary", key=f"{location}_apply_{preview.preview_id}",
+            on_click=apply_preview, args=(preview.preview_id,),
+        )
+        st.button(
+            "Cancel", key=f"{location}_cancel_{preview.preview_id}",
+            on_click=cancel_preview, args=(preview.preview_id,),
+        )
+
+
+def render_preview_impact(preview: ProfilePreview, labels: dict[str, str]) -> None:
+    result = preview.result
     st.write("**Eligibility changes**")
     if result.eligibility_deltas:
         st.table([
@@ -334,29 +409,60 @@ def render_pending_preview(
         st.write(f"**Plan before change** · {plan.status.capitalize()} · Credit cap {plan.credit_cap:g}")
     st.write("**Plan after change**")
     render_plan(result.plan_report, labels)
-    sources = list(dict.fromkeys(
-        source for delta in result.recommendation_deltas for item in (delta.before, delta.after)
+    recommendation_sources = (
+        source for delta in result.recommendation_deltas
+        for item in (delta.before, delta.after)
         if item for source in item.source_ids
-    ))
+    )
+    sources = list(dict.fromkeys([*result.plan_report.source_ids, *recommendation_sources]))
     if sources:
-        with st.expander("Recommendation sources"):
+        with st.expander("Preview sources"):
             render_sources(sources)
-    apply, cancel = st.columns(2)
-    apply.button("Apply", key=f"{location}_apply_{preview.preview_id}", on_click=apply_preview, args=(preview.preview_id,))
-    cancel.button("Cancel", key=f"{location}_cancel_{preview.preview_id}", on_click=cancel_preview, args=(preview.preview_id,))
 
 
-def render_chat(profile: StudentProfile, target: str | None, labels: dict[str, str]) -> None:
-    st.header("Chatbot")
-    st.caption("Ask about subjects or propose changes to your completed subjects, interests, assessment preferences, and credit limit.")
+def render_chat(
+    profile: StudentProfile, target: str | None, labels: dict[str, str], catalog: dict[str, SubjectVersion],
+) -> None:
     state = st.session_state
     turns = state.setdefault("chat_turns", [])
-    if question := st.chat_input("Ask StudyMate", key="chat_question"):
-        history = [ChatMessage(role="user", content=message) for message, _ in turns]
-        response = run_chat(
-            question, profile, history, conversation=state.get("conversation", ConversationState()),
-            pending_preview=state.get("what_if_preview"), graph_subject_id=target,
-        )
+    year, semester = target_academic_term(profile)
+    count = len(catalog)
+    noun = "subject" if count == 1 else "subjects"
+    with st.expander(f"Browse {count} {noun} with {year} records"):
+        if catalog:
+            st.dataframe(
+                {"Code": [item.code for item in catalog.values()], "Subject": [item.title for item in catalog.values()]},
+                hide_index=True,
+            )
+        else:
+            st.caption(f"No subject records for {year}.")
+
+    starter = None
+    welcome = st.empty()
+    if not turns:
+        with welcome.container(), st.container(border=True):
+            st.subheader("What would you like to check?")
+            st.caption(f"Your planning term is {SEMESTERS[semester]}, {year}.")
+            with st.container(horizontal=True):
+                next_term = "What can I take next?"
+                if st.button(next_term, key="start_recommendation"):
+                    starter = next_term
+                if target in catalog:
+                    eligibility = f"Can I take {catalog[target].code}?"
+                    if st.button(eligibility, key="start_eligibility"):
+                        starter = eligibility
+
+    conversation = st.container()
+    preview_panel = st.container()
+    question = st.chat_input("Ask CoursePilot", key="chat_question") or starter
+    if question:
+        welcome.empty()
+        with conversation, st.spinner("Checking your question…"):
+            history = [ChatMessage(role="user", content=message) for message, _ in turns]
+            response = run_chat(
+                question, profile, history, conversation=state.get("conversation", ConversationState()),
+                pending_preview=state.get("what_if_preview"), graph_subject_id=target,
+            )
         if response.conversation is not None:
             state.conversation = response.conversation
         if response.clear_profile_preview:
@@ -368,15 +474,18 @@ def render_chat(profile: StudentProfile, target: str | None, labels: dict[str, s
             "action_plan": None, "action_results": [],
         })))
 
-    for question, response in turns:
-        with st.chat_message("user"):
-            st.text(question)
-        with st.chat_message("assistant"):
-            st.markdown(response.answer)
-            if response.source_ids:
-                with st.expander("Answer sources"):
-                    render_sources(response.source_ids)
-    render_pending_preview(profile, labels, target, location="chat")
+    with conversation:
+        for question, response in turns:
+            with st.chat_message("user"):
+                st.text(question)
+            with st.chat_message("CoursePilot", avatar=":material/explore:"):
+                st.markdown(response.answer)
+                if response.source_ids:
+                    with st.expander("Answer sources"):
+                        render_sources(response.source_ids)
+    if state.get("what_if_preview") is not None:
+        with preview_panel, st.container(border=True):
+            render_pending_preview(profile, labels, target, location="chat")
 
 
 @st.cache_resource(show_spinner=False)
@@ -386,13 +495,18 @@ def prepare_public_database(output: Path) -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title="StudyMate · Prerequisite Explorer", layout="wide")
-    st.title("StudyMate Prerequisite Explorer")
+    st.set_page_config(
+        page_title="CoursePilot", page_icon=":material/explore:", layout="wide", initial_sidebar_state="auto",
+    )
+    st.html(PAGE_STYLES)
+    with st.container(key="coursepilot-brand"):
+        st.title("CoursePilot", anchor=False)
+        st.caption("An AI Academic Planning Assistant for PolyU Students (Student Project)")
     if not os.environ.get("STUDYMATE_DB_PATH"):
         try:
             prepare_public_database(DEFAULT_DB_PATH)
         except (OSError, ValueError, sqlite3.Error) as error:
-            st.error(f"Could not build the StudyMate database from data/public/. {error}")
+            st.error(f"Could not build the CoursePilot database from data/public/. {error}")
             return
 
     if "profile" not in st.session_state:
@@ -410,14 +524,14 @@ def main() -> None:
         )
 
     profile = st.session_state.profile
-    year = target_academic_year(profile)
+    year, semester = target_academic_term(profile)
     try:
         with open_repository() as repository:
             labels = repository.subject_labels(year)
-            targets = [version.subject_id for version in repository.versions(year)]
+            catalog = {version.subject_id: version for version in repository.versions(year)}
             topic_tags = repository.topic_tags(year)
     except sqlite3.Error:
-        st.error("Could not read the StudyMate database. Follow the README to build or select one.")
+        st.error("Could not read the CoursePilot database. Follow the README to build or select one.")
         return
 
     for subject_id in profile.completed_subject_ids:
@@ -427,47 +541,58 @@ def main() -> None:
         subject_id: f"{label} [{subject_id}]" if counts[label] > 1 else label
         for subject_id, label in labels.items()
     }
-    st.sidebar.header("Student profile")
-    st.sidebar.caption(f"{profile.programme_id} · Intake {profile.intake_year} · {profile.target_term}")
+    st.sidebar.header("Your profile")
+    programme = PROGRAMME_NAMES.get(profile.programme_id, profile.programme_id)
+    st.sidebar.caption(f"{programme} · {profile.intake_year} intake")
+    st.sidebar.write(f"**Planning term** · {SEMESTERS[semester]}, {year}")
     st.session_state.completed_subject_input = profile.completed_subject_ids
     st.sidebar.multiselect(
         "Completed subjects", sorted(labels, key=option_labels.get), format_func=option_labels.get,
-        key="completed_subject_input", on_change=update_completed_subjects,
+        key="completed_subject_input", placeholder="Search by code or name", on_change=update_completed_subjects,
     )
     interests = sorted({normalize_interest(tag) for tag in profile.interests} - {""})
     st.session_state.interest_input = interests
     st.session_state.project_input = profile.assessment_preferences.prefer_project_based
     st.session_state.exam_input = profile.assessment_preferences.avoid_final_exam
     st.session_state.credit_cap_input = profile.max_credits
-    st.sidebar.multiselect(
-        "Interests", sorted(set(topic_tags) | set(interests)),
-        key="interest_input", on_change=update_preferences,
-    )
-    st.sidebar.checkbox("Prefer project-based assessment", key="project_input", on_change=update_preferences)
-    st.sidebar.checkbox("Avoid final exam", key="exam_input", on_change=update_preferences)
-    st.sidebar.number_input(
-        "Maximum credits", min_value=0.0, step=0.5, key="credit_cap_input", on_change=update_preferences,
-    )
-
-    target = None
-    if targets:
-        target = st.selectbox(
-            "Target subject", sorted(targets, key=option_labels.get), format_func=option_labels.get,
-            key="target_subject_id",
+    with st.sidebar.expander("Planning preferences"):
+        st.multiselect(
+            "Interests", sorted(set(topic_tags) | set(interests)),
+            format_func=lambda tag: tag.replace("_", " ").capitalize(),
+            key="interest_input", on_change=update_preferences,
         )
-        graph, report = explain_prerequisites(target, profile)
-        render_summary(report, labels)
-        st.subheader(f"Pre-requisite graph · {graph.academic_year}")
-        render_graph(graph)
-        st.subheader("Sources")
-        render_sources(graph.source_ids)
-    else:
-        st.info(f"No target subjects have a version for {year}.")
+        st.checkbox("Prefer project-based assessment", key="project_input", on_change=update_preferences)
+        st.checkbox("Avoid final exam", key="exam_input", on_change=update_preferences)
+        st.number_input(
+            "Maximum credits", min_value=0.0, step=0.5, key="credit_cap_input", on_change=update_preferences,
+        )
 
-    render_planner(profile, labels)
-    what_if = st.container()
-    render_chat(profile, target, labels)
-    with what_if:
+    chat_tab, graph_tab, planner_tab, what_if_tab = st.tabs(
+        ["Chat", "Prerequisite Graph", "Semester Planner", "What-if"],
+    )
+    targets = sorted(catalog, key=option_labels.get)
+    with graph_tab:
+        st.subheader("Interactive Prerequisite Graph")
+        if targets:
+            default_target = next((key for key in targets if catalog[key].code == "AMA3602"), targets[0])
+            target = st.selectbox(
+                "Target subject", targets, format_func=option_labels.get,
+                index=targets.index(default_target), key="target_subject_id",
+            )
+            graph, report = explain_prerequisites(target, profile)
+            render_summary(report, labels)
+            render_graph(graph)
+            with st.expander("Graph sources"):
+                render_sources(graph.source_ids)
+        else:
+            target = None
+            st.info(f"No target subjects have a version for {year}.")
+
+    with planner_tab:
+        render_planner(profile, labels, f"{SEMESTERS[semester]}, {year}")
+    with chat_tab:
+        render_chat(profile, target, labels, {key: catalog[key] for key in targets})
+    with what_if_tab:
         render_what_if(profile, labels, target)
 
 

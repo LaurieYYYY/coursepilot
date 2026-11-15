@@ -1,6 +1,18 @@
-# StudyMate 项目 Guidance
+# CoursePilot 项目 Guidance
 
-开始开发前阅读 [StudyMate Blueprint](PolyU_StudyMate_Blueprint_v0.2.md)。Blueprint 定义产品范围和技术契约，本文件记录项目的工作协议。
+开始开发前阅读 [CoursePilot Blueprint](PolyU_StudyMate_Blueprint_v0.2.md)。Blueprint 定义产品范围和技术契约，本文件记录项目的工作协议。
+
+## 产品名称与界面
+
+- 页面、Chat 和提交材料使用 **CoursePilot**。副标题使用 *An AI Academic Planning Assistant for PolyU Students (Student Project)*。部署继续使用现有的 `STUDYMATE_*` 环境变量。
+- Chat 是默认标签页。**Interactive Prerequisite Graph**、**Interactive Semester Planner** 和 What-if 有各自入口，共用已确认档案。默认视图优先显示结论和操作，用户可以展开依据、来源和详细预览。
+- Chat 的科目目录展示目标学年有版本记录的科目。Semester Planner 按目标学期和已核验的资格独立决定推荐。
+
+## COMP4431 提交与演示
+
+- 提交版保留 Applied Mathematics、2025/26 intake、2026/27 Semester 2 的试点档案。科目目录包含 10 门 2026/27 科目，扩充批次为 AMA1110、AMA1120、AMA1501、AMA1602、AMA1751、AMA3640。空白或未列的规则字段继续保留为 Unknown。
+- Canvas 交源码 ZIP 和 PPTX。提交 ZIP 中的 README 记录组员姓名和学号、功能及运行方式。GitHub 和 Streamlit 链接可用于访问。三分钟录屏用于彩排或备份，现场按课程要求用英语展示。具体操作与本地课程说明见 [Demo Script](docs/final-demo-script.md)。
+- 源码 ZIP 包含英文 `README.md`、`app.py`、`src/`、`scripts/`、`requirements.txt`、`.streamlit/config.toml`、`data/public/`、`tests/` 和 `data/fixtures/`。开发说明留在仓库。组员姓名和学号只填在交 Canvas 的副本。用解压后的目录复验建库和测试。
 
 ## Git 版本管理 SOP
 

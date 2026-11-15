@@ -1,68 +1,78 @@
-# StudyMate 当前能力与 Agentic Workflow
+# CoursePilot 当前功能与技术实现
 
-基于 2026-11-12 的本地工作树。StudyMate 是面向 PolyU 学生的科目查询和单学期规划助手。默认档案为 Applied Mathematics、2025/26 intake、2026/27 Semester 2，学分上限为 15。Streamlit 页面提供科目资格、先修图、Semester Planner、What-if 和英文 Chatbot。 [应用入口](../app.py)
+*An AI Academic Planning Assistant for PolyU Students (Student Project)*
 
-## 已实现功能
+本文记录当前本地提交候选版。CoursePilot 支持英文课程问答、科目级资格判断和单学期选课规划。默认档案为 **Applied Mathematics · 2025/26 intake · 2026/27 Semester 2**，学分上限为 15。页面默认打开 **Chat**，并提供 **Interactive Prerequisite Graph**、**Interactive Semester Planner** 和 **What-if**。侧栏可直接更新已修科目、兴趣、考核偏好和学分上限。 [Streamlit 入口](../app.py)
 
-| 功能 | 当前行为 |
+> CoursePilot combines conversational AI with a versioned academic knowledge base and explicit rules to help students check requirements and build a semester plan.
+
+## 功能与技术贡献
+
+| 功能 | 用户可以做什么 | 技术实现与可展示结果 |
+| --- | --- | --- |
+| **Basic Feature · English Chat** | 用课号或课名查学分、大纲、考核和开课情况。可以比较科目的考核和兴趣匹配，也可以追问选课资格、剩余先修和学期推荐。 | 模型把英文提问转成结构化动作，Python 解析科目与时间并调用对应服务。答案可展开 **Answer sources**。例如比较 AMA3602 与 AMA3640 时，两门课均为 60% Examination，其余考核项目和来源分别显示。 [对话实现](../src/chat.py) |
+| **TC1 · Version-aware Academic Knowledge Base** | 按所问学年查科目。可用已核验旧课号查当前版本，也可查看历史记录。 | 导入脚本校验 JSON 的主键和引用，再生成 SQLite。稳定的 `subject_id` 关联学年版本、改码、考核、规则、开课和来源。查询 AMA1611 时，2024/25 返回历史版本，2026/27 解析为 DSAI1102，两次均为 3 学分并引用相应证据。 [导入脚本](../scripts/import_sqlite.py) · [科目解析](../src/resolver.py) |
+| **TC2 · Interactive Prerequisite Graph** | 选择目标科目，查看整体资格、Pre-requisite、Co-requisite 和 Exclusion，切换已修科目后查看条件变化。 | Python 递归计算 AND/OR 条件，生成包含来源的 `proof_trace`。图和资格摘要读取同一次计算。AMA3602 有统计和数学两组先修。确认已修 AMA1751 后，数学组满足，统计组仍需一个替代项。 [规则计算](../src/constraints.py) · [先修图](../src/graph.py) |
+| **TC3 · Interactive Semester Planner** | 看目标学期的推荐、展开推荐理由、加课或移除计划项，并查看学分与约束提示。 | 主推荐要求科目未修、资格为 Eligible 且当期有已核验开课记录。排序使用兴趣标签 60%、考核偏好 25%、专业相关性 15%，同分按课号排序。资格或开课有待查项的候选可在 **Subjects to verify** 查看。计划校验逐科检查开课、规则、排除冲突、已修及重复项，并校验总学分。 [推荐实现](../src/recommender.py) · [计划校验](../src/planner.py) |
+| **What-if · 档案预览** | 在 What-if 预览加入已修科目或调整学分上限。也可在 Chat 提议新增或纠正已修记录，以及一次调整兴趣、考核偏好和学分上限。 | 程序在档案副本上重算资格、推荐、先修图与计划。Chat 显示简版预览，What-if 显示详细变化。两处共用 **Apply** 和 **Cancel**。若档案或图的目标课已变，第一次 Apply 刷新预览供再次确认。 [预览实现](../src/planner.py) · [界面联动](../app.py) |
+
+## 多轮对话与档案状态
+
+| 示例 | 当前行为 |
 | --- | --- |
-| **TC1 · 按学年查课** | 按当前课号、已核验的旧课号或课名查询指定学年。`AMA1611` 在 2024/25 返回历史版本，在 2026/27 解析到 `DSAI1102`。可查学分、考核权重和开课记录，多义结果列出选项。指定学期时先回答该学期，再补充同学年的其他已核验开课学期。暂定开课与实际注册分别由开课表和 PolyU 注册系统确认。 |
-| **TC2 · 资格与先修图** | 用已修科目递归计算 AND/OR 条件，分别处理 Pre-requisite、Co-requisite 和 Exclusion，给出 Eligible、Ineligible 或 Unknown。选择目标课或修改已修列表时，页面按同一份 `proof_trace` 重画先修图并更新资格摘要。对 AMA3602，完成 `AMA1120` 和 `DSAI1102` 可满足两组先修，整体资格因 Co-requisite 待核验仍为 Unknown。 |
-| **TC3 · 推荐与选课计划** | 主推荐只列出目标学期已核验开课、资格为 Eligible 且未完成的科目。页面另有 **Subjects to verify**。排序依据兴趣标签、考核偏好和专业相关性，权重分别为 60%、25%、15%。正式库含 `DSAI1102` 与 `AMA1707` 的大纲摘要及标签。选入计划后检查总学分、已修或重复科目、排除冲突、资格和开课证据。 |
-| **What-if · 预览与确认** | 默认 **Add a completed subject**，也可调整学分上限。**Preview** 展示资格、排名、先修图和计划的变化，**Cancel** 丢弃预览，**Apply** 更新当前会话档案。档案或目标课发生变化时，Apply 先刷新预览供确认。 |
-
-上述资格是科目级判断。正式数据中的 ProgrammeRule 缺失，因此专业相关性显示 Unknown。`src/retrieval.py` 可从 SQLite 检索指定学年的大纲摘要和标签，Planner 使用这些标签评分。英文 Chatbot 当前的查询意图覆盖学分、考核及其比较、开课、资格、先修缺项、假设资格与选课推荐。 [查课与规划说明](../README.md) · [数据范围](demo-data-review.md)
-
-## Chatbot 的对话水平
-
-当前为**限定在课程任务内的多轮问答**。LLM 理解英文提问、选择意图并提取参数。后续结论、解释措辞和来源引用由 Python 根据工具结果组织。
-
-| 问法 | 当前表现与验证依据 |
-| --- | --- |
-| `How many credits is AMA1611 in 2024/25?` | 真实 DeepSeek 返回历史版本、3 学分和来源。2026/27 同一课号的改码与 AMA3602 的考核权重也已通过真实试跑。 |
-| `What can I take in Semester 1 in 2026/27?` → `What can I take next?` | 真实 DeepSeek 和合成库实测。首问按明确的 S1 查，第二问回到档案的 S2，推荐 TEST-X 并引用来源。 |
-| `Can I take AMA3602?` → `Which subjects do I need to take?` | 有限的目标课追问。模型可从近期用户消息补齐省略的课号。自动测试覆盖查缺项路由，正式库配合模拟路由可列出 AMA3602 的两组先修及组内替代项。 |
-| `After I take DSAI1102, can I take AMA3602?` | 已实现假设资格路由。以空白已修档案为起点，正式库配合模拟路由返回 AMA3602 仍为 Ineligible，先修只剩数学组。假设完成科目仅用于本次判断。 |
-| `I forgot that I had took AMA1751, what else do I need?` | 用户页面实测触发通用澄清。当前结构只允许「假设资格」意图携带 `completed_subjects`，而这句同时报告已修事实并询问缺项。用户在追问里重述 AMA3602 后，页面列出了剩余的统计组，也额外尝试查询 AMA1751 的当年详情。AMA1751 在正式库是可用于先修计算的引用身份，其独立科目详情缺失。 |
-
-Chatbot 的上下文来自最近八条用户消息和服务端当前确认的档案。它支持基于历史文本的指代解析。聊天中的已修陈述尚无跨轮写入或纠错流程。侧栏编辑与 What-if 的 Apply 是会话档案的写入入口，普通问答读取已确认档案。 [对话实现](../src/chat.py) · [对话回归测试](../tests/test_chat.py) · [真实试跑记录](evaluation.md#真实-llm-试跑)
+| `Can I take AMA3602?` → `What else do I need?` | 可以沿用已解析的目标科目，并列出未满足的先修分组和组内替代项。当前问题明确写出的科目优先于历史。 |
+| `Can I take AMA3602?` → `I forgot I already completed AMA1751. What else do I need?` | 同一轮可以提议新增已修，并用这次预览计算剩余条件。回答说明使用了预览。点 **Apply** 后，先修图和普通问答才使用更新后的档案。 |
+| `Suppose I complete DSAI1102. Can I take AMA3602?` | 以空白档案为例，这次计算满足统计组，并显示数学组仍未满足。假设仅用于本次动作及相关澄清，普通问答继续读取已确认档案。 |
+| `What can I take in Semesters 1 and 2?` → `Semester 1, please.` | 当一次推荐要求选定一个学期时，Chat 先请用户选择。后续答复可填入待澄清的学期，保留原任务其余参数。 |
+| `Focus on machine learning, avoid final exams if possible, and take no more than 12 credits.` | 三项偏好作为同一份预览，显示变更及排序和计划受影响的部分。若当前学年没有对应主题标签，预览会提示。 |
 
 ## Agentic Workflow
 
-当前每条有效提问使用一次 LLM 路由调用，随后由 Python 执行对应的只读工具流程。Streamlit 的档案编辑、先修图刷新和 What-if 走同一套 Python 服务。
-
 ```mermaid
 flowchart TD
-    A[英文问题和近期用户消息] --> B[检查明确写出的学年和学期]
-    B --> C[调用 DeepSeek 提取意图和参数]
-    C --> D{ChatIntent 校验}
-    D -->|参数有效| E[按意图选择只读工具]
-    D -->|参数不符| F[返回澄清]
-    E --> G[读取 SQLite 并计算所需结果]
-    G --> H[用工具结果组织答案和来源 ID]
-    H --> I[Streamlit 展示答案与 Answer sources]
+    A["英文提问、会话状态、最多八条先前用户消息"] --> B["DeepSeek 提出 Action Plan"]
+    B --> C["Python 校验动作、参数、依赖与档案范围"]
+    C --> D["解析科目及学期，调用 SQLite 和规则服务"]
+    C --> F["资料或参数不足时，提示缺项或请求澄清"]
+    D --> E["程序生成结论、候选段落与来源"]
+    E --> G["有可选段落时，模型选择顺序和版式"]
+    G --> H["Python 校验选择并渲染答案与引用"]
+    E -->|"无需选择或回退"| H
+    D --> I["档案提议生成 What-if 预览"]
+    I --> J["用户 Apply，Chat、Graph 和 Planner 读取更新后的档案"]
 ```
 
-1. **接收输入。** `app.py` 取当前问题、`StudentProfile` 和用户消息历史，调用 `run_chat(message, profile, history)`。CLI 则创建默认档案并处理单条问题。 [应用入口](../app.py#L318) · [CLI](../scripts/chat.py)
-2. **解析意图。** 程序先解析明确写出的学年和学期，格式无效时直接澄清。模型收到当前问题及最多八条先前用户消息。返回的 JSON 由 Pydantic 校验，字段包括 `intent`、`subjects`、`completed_subjects`、`academic_year` 和 `semesters`。明确写出的日期参数优先。常规查课保留当前消息中的显式课号，追问省略课号时才尝试从历史补全。 [路由与校验](../src/chat.py#L304)
-3. **执行工具。** 查课按目标学年解析稳定科目 ID，再读课程版本、考核或开课记录。资格与查缺项读取规则并生成 `EligibilityReport`。假设资格先把明确提到的已修假设应用到档案副本，再计算目标课。推荐把请求学期交给 `recommend_subjects`，按资格、开课和固定评分返回主推荐。 [科目解析](../src/resolver.py) · [规则计算](../src/constraints.py) · [推荐计算](../src/recommender.py)
-4. **返回和展示。** Python 将查询结果、未满足的先修分组和待核验条件格式化为 `ChatResponse`，携带 `answer`、`source_ids`、可选的 `tool_results` 和 `needs_clarification`。页面将来源 ID 展开为文档、页码或表格行、适用学年和链接。 [返回结构](../src/models.py#L357) · [来源展示](../app.py#L127)
+1. **规划。** 模型读取问题和结构化 `ConversationState`，输出一个新的有序动作列表，或补充、修订已有任务。每轮可处理多个请求。Python 使用 Pydantic 校验动作及参数，检查动作依赖，按显式输入、可靠上下文和档案默认值确定范围。若多种解释会改变结果，保存待澄清任务。
+2. **执行。** 查课按学年解析科目。资格与推荐按各动作选定的已确认档案、待确认预览或临时假设运行。学分、规则结论、排序、学期和引用来自 SQLite 与 Python 服务。计划中的科目保存在独立清单，先修只读取已修科目。
+3. **组织答复。** 有可选版式时，第二次模型调用只选段落顺序和版式，例如先给资格结论，或先列剩余先修。程序固定事实和来源，检查段落覆盖后渲染。调用失败或选择无效时显示原有结构化答复。
+4. **确认变更。** Chat 可提出修改。**Apply** 更新会话档案，**Cancel** 丢弃提议。侧栏的直接编辑作用于当前会话档案，图与计划由 Python 重算。
 
-例如，`After I take DSAI1102, can I take AMA3602?` 对应的有效路由为：
+例如，上文关于 AMA1751 的追问可以生成这两个动作。第二个动作继承当前目标课 AMA3602，并引用第一个动作创建的预览。
 
 ```json
 {
-  "intent": "hypothetical_eligibility",
-  "subjects": ["AMA3602"],
-  "completed_subjects": ["DSAI1102"],
-  "academic_year": null,
-  "semesters": []
+  "mode": "new",
+  "actions": [
+    {"type": "propose_completed", "subject": "AMA1751"},
+    {"type": "prerequisites", "profile": {"kind": "action_preview", "action": 1}}
+  ]
 }
 ```
 
-以默认档案为例，Python 使用 2026/27 规则，把 `DSAI1102` 加入本次计算的已修清单。统计组满足、数学组未满足，报告返回 Ineligible 并保留 Co-requisite 待核验提示，回答引用 `SDF_RULE_AMA3602` 和 `AMA_OFFER_AMA3602`。
+[动作与状态定义](../src/models.py) · [路由与执行](../src/chat.py) · [答复校验](../src/chat_reply.py)
 
-## 数据与验证范围
+## 数据覆盖与解释边界
 
-- **正式库** 由已签核的 64 条 JSON 记录构建，含 5 个学年版本、21 个仅供规则引用的科目身份、7 条开课记录和 19 条来源。5 个版本为 AMA1611（2024/25）以及 AMA1100、AMA1707、AMA3602、DSAI1102（2026/27）。本地复核库含 463 条记录，合成库含 17 条测试记录。 [正式 JSON](../data/public/demo_subjects.json) · [数据签核](demo-data-review.md)
-- **当前自动测试** `python -m pytest -q` 通过 172 项。#9 的 6/6 真实 DeepSeek 验收属于当时的六个用例。新增的假设资格和新版 What-if 已有自动测试与本地回查记录，上表单独标出用户最新的真实对话结果。 [评估记录](evaluation.md)
+- 提交候选库合并两份公开 JSON，共 **139 条记录**。包含 **10 门 2026/27 科目**和 **1 个历史学年版本**，以及 20 条暂定开课记录和 50 条来源。2026/27 中有 **9 门**列于 Semester 2。课程目录按学年展示，所以可查课程数和可推荐课程数不同。 [数据核验清单](demo-data-review.md)
+- 空白档案在 Semester 2 的主推荐为 **AMA1707、DSAI1102**。两门均满足规则和开课条件，得分同为 0。加入 **Data visualization** 兴趣后，DSAI1102 的得分为 **0.60**，升到第一。当前数据没有对应 cohort 的已核验 `ProgrammeRule`，专业相关性显示 Unknown。推荐属于科目级选课辅助，毕业要求和实时注册状态需查相应官方系统。 [推荐逻辑](../src/recommender.py)
+- 学年版本缺失、仅有规则引用身份以及字段缺失各有提示。开课以暂定表为证据。问 AMA1120 的 Semester 1 开课时，先回答 Semester 1，再补充 Semester 2、Summer Term。资格独立计算。即使已完成 AMA1751 和 DSAI1102，AMA3602 的两组先修均满足，整体资格仍因 Co-requisite 未列而为 **Unknown**。先修图展示目标课的先修表达式，Co-requisite 和 Exclusion 的判断显示在资格摘要。 [数据核验清单](demo-data-review.md) · [开课与资格实现](../src/chat.py)
+
+## 验证与演示
+
+| 验证 | 结果 |
+| --- | --- |
+| 提交候选版自动测试 | 287/287。两份公开 JSON 合并导入 139 条，SQLite 完整性与外键检查通过。 |
+| 提交候选版 Streamlit AppTest | 使用合并库与模拟 LLM，跑通改码查询、AMA1751 预览确认和图更新、兴趣排序，以及 6 学分计划预览降至 3 学分上限后触发校验。 |
+| 对话评估 | 固定评估库的模拟结果为每项 40/40。M4 的真实 DeepSeek 试跑与其日志重放各为每项 17/17。四项指标为动作规划、上下文解析、状态一致性、证据回答准确性。扩充库的真实 LLM 彩排待完成。 |
+
+三分钟演示可以用同一条路径串起三项技术贡献：**用旧码查 DSAI1102 → 确认已修 AMA1751 并查看 AMA3602 的剩余先修 → 把推荐科目加进计划后预览学分上限**。 [英文 Demo Script](final-demo-script.md) · [完整评估记录](evaluation.md)

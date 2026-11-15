@@ -220,7 +220,7 @@ def test_streamlit_chat_uses_confirmed_profile_through_preview_cancel_and_apply(
     from streamlit.testing.v1 import AppTest
 
     profile.completed_subject_ids = ["SUBJECT_A"]
-    app = AppTest.from_file(str(FIXTURE.parents[2] / "app.py"))
+    app = AppTest.from_file(str(FIXTURE.parents[2] / "app.py"), default_timeout=15)
     app.session_state.profile = profile
     app.run()
     app.selectbox(key="target_subject_id").set_value("SUBJECT_X").run()

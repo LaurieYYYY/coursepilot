@@ -1,8 +1,22 @@
 # Demo 数据签核清单
 
-正式 demo 数据包含 **64 条记录**，覆盖 2024/25 旧课号查询、2026/27 改码和考核、AMA3602 先修图、学期推荐、兴趣排序与学分上限模拟。
+正式 demo 数据包含 **139 条记录**。原 64 条记录保留，提交版新增 75 条科目事实及其关联记录。合并后有 10 门 2026/27 科目与 1 个历史版本。
 
-## 签核记录
+## 提交版扩充
+
+按用户选定范围加入 AMA1110、AMA1120、AMA1501、AMA1602、AMA1751、AMA3640 的 2026/27 科目版本、大纲摘要及标签、考核、已核验规则和开课记录。复核 PolyU AMA 的当期表与所链接的 Subject Description Forms，扩充批次收录结构化事实及公开来源元数据。五门沿用已有引用身份。AMA3640 新增稳定身份，其余六个新增身份用于显示规则中的科目代码与名称。 [扩充 JSON](../data/public/demo_subjects_expansion.json) · [PolyU AMA Subject Library](https://www.polyu.edu.hk/ama/study/subject-library/)
+
+| 科目 | 2026/27 暂定开课 | 规则核验结果 |
+| --- | --- | --- |
+| AMA1110 | S1、S2 | Pre-requisite 明示 Nil，保留 Exclusion。Co-requisite 未列。 |
+| AMA1120 | S1、S2、S3 | Pre-requisite 为 AMA1110。Co-requisite 和 Exclusion 未列。 |
+| AMA1501、AMA1602 | S1、S2 | Co-requisite 明示 Nil，保留两门课之间及各自对 AMA1502 的 Exclusion。Pre-requisite 未列。 |
+| AMA1751 | S1、S2 | Pre-requisite 明示 Nil，保留 AMA1007、AMA10071、AMA1120 的 Exclusion。Co-requisite 未列。 |
+| AMA3640 | S1、S2 | 两组 Pre-requisite 都须满足。统计组的 `or equivalent` 保留为待确认条件，Exclusion 为 AMA364。Co-requisite 未列。 |
+
+规则缺项继续返回 Unknown。AMA3602 的 Co-requisite 在当期 SDF 中仍未列。两个先修分组都满足时，资格仍可能因这个缺项返回 Unknown。
+
+## 首批 64 条记录的签核
 
 2026-11-12，项目用户在验收对话中批准这 64 条记录及其来源元数据用于部署，范围包括从 Programme Requirement Document 核实的历史学年与改码生效学年，以及公开链接和页码。获准记录已放入 [正式 JSON](../data/public/demo_subjects.json)。
 

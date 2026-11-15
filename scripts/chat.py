@@ -28,7 +28,7 @@ def main() -> None:
     try:
         result = run_chat(args.question, profile, [])
     except sqlite3.Error as error:
-        parser.exit(1, f"Could not query the StudyMate database. {error}\n")
+        parser.exit(1, f"Could not query the CoursePilot database. {error}\n")
     print(result.answer)
 
 

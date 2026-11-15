@@ -1,16 +1,16 @@
-# PolyU StudyMate — Development Blueprint v0.2
+# CoursePilot — Development Blueprint v0.2
 
 **Project:** COMP4431 — Domain-specific Chatbot Development  
-**Positioning:** *A version-aware, neuro-symbolic academic planning assistant for PolyU students*  
+**Positioning:** *An AI Academic Planning Assistant for PolyU Students (Student Project)*\
 **Development & delivery:** Codex-assisted Python · Streamlit · SQLite · LLM API · GitHub · Streamlit Community Cloud  
 **Architecture principle:** One versioned academic data source, one shared student profile, one deterministic reasoning layer, multiple user-facing experiences.  
-**Status:** Development contract; implementation pending. This document describes intended capabilities, not completed results.
+**Status:** Product and technical contract. See the [evaluation record](docs/evaluation.md) for verified behaviour.
 
 ## 0. Product narrative and the three contributions
 
 **Problem.** Academic information is fragmented across subject descriptions, programme requirements, and annual offering lists. Historical subject codes and departmental transitions can further complicate searching and planning. An LLM-only advisor may answer fluently while making inconsistent decisions about prerequisites or offerings.
 
-**Core story:** **Discover → Verify → Plan → Adapt.** Combine modern language understanding and retrieval with explicit, testable, knowledge-based reasoning; expose results through an interactive graph and semester planner.
+**Core story:** **Discover → Verify → Plan → Adapt.** CoursePilot combines conversational AI with knowledge-based reasoning to help students navigate academic requirements and build personalized study plans. The Interactive Prerequisite Graph explains eligibility, and the Interactive Semester Planner checks course selections.
 
 | Technical contribution | User-facing additional feature | Core technology | Demo moment | Evaluation |
 |---|---|---|---|---|
@@ -28,7 +28,7 @@
 
 **Intended users:** Students in **one AMA undergraduate programme and one intake cohort**. Working pilot: **BSc (Hons) in Applied Mathematics, 2025/26 intake**. Confirm accessible curriculum rules before freezing the cohort.  
 **Planning term:** **2026/27 Semester 2** (subject to verified offerings).  
-**Coverage:** Start with **10–15 human-verified subjects** and scale toward 25–40 relevant AMA / DSAI / COMP subjects. Coverage follows programme needs, not department prefix alone.  
+**Coverage:** The submission catalogue has **10 subject versions for 2026/27** and a historical AMA1611 version. Coverage starts with introductory statistics, calculus and linear algebra, then follows their links to AMA3602 and AMA3640. Verified term listings and eligibility determine what appears in recommendations.\
 **Documents:** Permitted official Subject Description Forms, subject lists / offerings, and programme requirements if accessible. Keep provenance and academic-year applicability.
 
 **MVP includes:** course search/grounded Q&A; documented code-history resolution; course-level prerequisite/exclusion checks; graph highlighting of proof/missing constraints; personalized candidate rankings; interactive semester course selection, aggregate credit checks, and simple what-if re-evaluation.
@@ -255,11 +255,13 @@ run_chat(
 
 ## 8. Streamlit interface contract
 
-A **single-page Streamlit app with three coordinated areas** is sufficient:
+The single-page Streamlit workspace uses a shared student profile and four tabs.
 
-- **Left sidebar — Student Profile:** programme/cohort/term (pilot preset), completed-subject multi-select, interest/assessment checkboxes, maximum credits.
-- **Main — Chat / Course Explorer:** natural language input, grounded course cards, documented old/new codes, eligibility report, citations.
-- **Main — Prerequisite Graph + Semester Planner:** switchable tabs or stacked panels; an AND/OR graph with legend and status; ranked recommendations and editable selected-course basket with credit/violation indicators.
+- **Sidebar — Your profile.** Pilot programme, intake and term, a completed-subject picker, and expandable planning preferences.
+- **Chat.** The default tab includes natural language input, documented old and new codes, evidence-backed answers and expandable sources. The catalogue shows subjects with a version in the profile's target academic year.
+- **Prerequisite Graph.** A target subject picker, eligibility summary, AND/OR graph and expandable details and sources.
+- **Semester Planner.** Ranked recommendations with expandable reasons, an editable selected plan, credit totals and violations.
+- **What-if.** A full impact preview with eligibility, ranking, graph and plan changes. Chat shows a compact preview and uses the same confirmation actions.
 
 All views call the same services. Streamlit reruns after state changes, but avoids unnecessary LLM calls: checking a box should invoke Python inference/recommendation, not generative reasoning. A reusable `profile_revision`/signature may help with caching. Choose a graph renderer that supports the required interactivity; **static graph rendering is a fallback only** and must not be presented as clickable if not implemented.
 

@@ -1,0 +1,945 @@
+{
+  "subject_versions": [
+    {
+      "subject_id": "sm-020",
+      "academic_year": "2026/27",
+      "code": "AMA1110",
+      "title": "Basic Mathematics I – Calculus and Probability & Statistics",
+      "offering_department": "AMA",
+      "credits": 3,
+      "source_ids": [
+        "SDF_AMA1110",
+        "AMA_OFFER_AMA1110"
+      ],
+      "verification_status": "verified"
+    },
+    {
+      "subject_id": "sm-004",
+      "academic_year": "2026/27",
+      "code": "AMA1120",
+      "title": "Basic Mathematics II – Calculus and Linear algebra",
+      "offering_department": "AMA",
+      "credits": 3,
+      "source_ids": [
+        "SDF_AMA1120",
+        "AMA_OFFER_AMA1120"
+      ],
+      "verification_status": "verified"
+    },
+    {
+      "subject_id": "sm-005",
+      "academic_year": "2026/27",
+      "code": "AMA1501",
+      "title": "Introduction to Statistics for Business",
+      "offering_department": "AMA",
+      "credits": 3,
+      "source_ids": [
+        "SDF_AMA1501",
+        "AMA_OFFER_AMA1501"
+      ],
+      "verification_status": "verified"
+    },
+    {
+      "subject_id": "sm-006",
+      "academic_year": "2026/27",
+      "code": "AMA1602",
+      "title": "Introduction to Statistics",
+      "offering_department": "AMA",
+      "credits": 3,
+      "source_ids": [
+        "SDF_AMA1602",
+        "AMA_OFFER_AMA1602"
+      ],
+      "verification_status": "verified"
+    },
+    {
+      "subject_id": "sm-011",
+      "academic_year": "2026/27",
+      "code": "AMA1751",
+      "title": "Linear Algebra",
+      "offering_department": "AMA",
+      "credits": 3,
+      "source_ids": [
+        "SDF_AMA1751",
+        "AMA_OFFER_AMA1751"
+      ],
+      "verification_status": "verified"
+    },
+    {
+      "subject_id": "sm-002",
+      "academic_year": "2026/27",
+      "code": "AMA3640",
+      "title": "Statistical Inference",
+      "offering_department": "AMA",
+      "credits": 3,
+      "source_ids": [
+        "SDF_AMA3640",
+        "AMA_OFFER_AMA3640"
+      ],
+      "verification_status": "verified"
+    }
+  ],
+  "subject_rules": [
+    {
+      "subject_id": "sm-020",
+      "academic_year": "2026/27",
+      "prerequisite_expr": {
+        "all": []
+      },
+      "corequisite_expr": null,
+      "exclusion_expr": {
+        "any": [
+          {
+            "course": "sm-010"
+          },
+          {
+            "course": "sm-043"
+          },
+          {
+            "course": "sm-021"
+          },
+          {
+            "course": "sm-023"
+          },
+          {
+            "course": "sm-026"
+          }
+        ]
+      },
+      "source_ids": [
+        "SDF_RULE_AMA1110",
+        "AMA_OFFER_AMA1110"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-004",
+      "academic_year": "2026/27",
+      "prerequisite_expr": {
+        "course": "sm-020"
+      },
+      "corequisite_expr": null,
+      "exclusion_expr": null,
+      "source_ids": [
+        "SDF_RULE_AMA1120",
+        "AMA_OFFER_AMA1120"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-005",
+      "academic_year": "2026/27",
+      "prerequisite_expr": null,
+      "corequisite_expr": {
+        "all": []
+      },
+      "exclusion_expr": {
+        "any": [
+          {
+            "course": "sm-044"
+          },
+          {
+            "course": "sm-006"
+          }
+        ]
+      },
+      "source_ids": [
+        "SDF_RULE_AMA1501",
+        "AMA_OFFER_AMA1501"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-006",
+      "academic_year": "2026/27",
+      "prerequisite_expr": null,
+      "corequisite_expr": {
+        "all": []
+      },
+      "exclusion_expr": {
+        "any": [
+          {
+            "course": "sm-005"
+          },
+          {
+            "course": "sm-044"
+          }
+        ]
+      },
+      "source_ids": [
+        "SDF_RULE_AMA1602",
+        "AMA_OFFER_AMA1602"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-011",
+      "academic_year": "2026/27",
+      "prerequisite_expr": {
+        "all": []
+      },
+      "corequisite_expr": null,
+      "exclusion_expr": {
+        "any": [
+          {
+            "course": "sm-010"
+          },
+          {
+            "course": "sm-042"
+          },
+          {
+            "course": "sm-004"
+          }
+        ]
+      },
+      "source_ids": [
+        "SDF_RULE_AMA1751",
+        "AMA_OFFER_AMA1751"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-002",
+      "academic_year": "2026/27",
+      "prerequisite_expr": {
+        "all": [
+          {
+            "any": [
+              {
+                "course": "sm-010"
+              },
+              {
+                "course": "sm-004"
+              },
+              {
+                "course": "sm-021"
+              },
+              {
+                "course": "sm-022"
+              },
+              {
+                "course": "sm-023"
+              },
+              {
+                "course": "sm-026"
+              },
+              {
+                "course": "sm-027"
+              },
+              {
+                "course": "sm-028"
+              }
+            ]
+          },
+          {
+            "any": [
+              {
+                "course": "sm-005"
+              },
+              {
+                "course": "sm-006"
+              },
+              {
+                "course": "sm-007"
+              },
+              {
+                "course": "sm-029"
+              },
+              {
+                "course": "sm-038"
+              },
+              {
+                "course": "sm-008"
+              },
+              {
+                "unverified_condition": "or equivalent",
+                "source_ids": [
+                  "SDF_EQ_AMA3640"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "corequisite_expr": null,
+      "exclusion_expr": {
+        "course": "sm-057"
+      },
+      "source_ids": [
+        "SDF_RULE_AMA3640",
+        "AMA_OFFER_AMA3640",
+        "SDF_EQ_AMA3640"
+      ],
+      "verified": true
+    }
+  ],
+  "subject_contents": [
+    {
+      "subject_id": "sm-020",
+      "academic_year": "2026/27",
+      "summary_en": "Introduces differential calculus, common probability distributions, sampling distributions and point and interval estimation.",
+      "topic_tags": [
+        "differential_calculus",
+        "probability_distributions",
+        "sampling",
+        "statistical_estimation"
+      ],
+      "source_ids": [
+        "SDF_CONTENT_AMA1110",
+        "AMA_OFFER_AMA1110"
+      ]
+    },
+    {
+      "subject_id": "sm-004",
+      "academic_year": "2026/27",
+      "summary_en": "Uses the mean value theorem for optimization and curve sketching, develops techniques for definite and improper integrals, and introduces matrices, vectors and linear systems.",
+      "topic_tags": [
+        "integral_calculus",
+        "differential_calculus",
+        "linear_algebra",
+        "optimization"
+      ],
+      "source_ids": [
+        "SDF_CONTENT_AMA1120",
+        "AMA_OFFER_AMA1120"
+      ]
+    },
+    {
+      "subject_id": "sm-005",
+      "academic_year": "2026/27",
+      "summary_en": "Analyzes business data using descriptive statistics, probability, confidence intervals, hypothesis and chi-square tests, correlation and multiple regression.",
+      "topic_tags": [
+        "descriptive_statistics",
+        "probability_distributions",
+        "statistical_estimation",
+        "hypothesis_testing",
+        "linear_regression"
+      ],
+      "source_ids": [
+        "SDF_CONTENT_AMA1501",
+        "AMA_OFFER_AMA1501"
+      ]
+    },
+    {
+      "subject_id": "sm-006",
+      "academic_year": "2026/27",
+      "summary_en": "Covers data presentation and summary measures, probability and sampling distributions, interval estimation, hypothesis tests and linear and multiple regression.",
+      "topic_tags": [
+        "descriptive_statistics",
+        "probability_distributions",
+        "statistical_estimation",
+        "hypothesis_testing",
+        "linear_regression"
+      ],
+      "source_ids": [
+        "SDF_CONTENT_AMA1602",
+        "AMA_OFFER_AMA1602"
+      ]
+    },
+    {
+      "subject_id": "sm-011",
+      "academic_year": "2026/27",
+      "summary_en": "Develops matrix operations and linear systems, vector spaces, spectral theory, orthogonality, least squares and singular value decomposition.",
+      "topic_tags": [
+        "linear_algebra",
+        "vector_spaces",
+        "spectral_theory",
+        "least_squares"
+      ],
+      "source_ids": [
+        "SDF_CONTENT_AMA1751",
+        "AMA_OFFER_AMA1751"
+      ]
+    },
+    {
+      "subject_id": "sm-002",
+      "academic_year": "2026/27",
+      "summary_en": "Covers estimator properties, sufficiency and likelihood methods, classical tests and power, and Bayesian estimation, credible intervals and prediction.",
+      "topic_tags": [
+        "statistical_estimation",
+        "maximum_likelihood",
+        "hypothesis_testing",
+        "bayesian_inference"
+      ],
+      "source_ids": [
+        "SDF_CONTENT_AMA3640",
+        "AMA_OFFER_AMA3640"
+      ]
+    }
+  ],
+  "assessments": [
+    {
+      "subject_id": "sm-020",
+      "academic_year": "2026/27",
+      "components": [
+        {
+          "type": "Assignments and mid-term tests",
+          "weight_pct": 40
+        },
+        {
+          "type": "Examination",
+          "weight_pct": 60
+        }
+      ],
+      "source_ids": [
+        "SDF_ASSESS_AMA1110",
+        "AMA_OFFER_AMA1110"
+      ]
+    },
+    {
+      "subject_id": "sm-004",
+      "academic_year": "2026/27",
+      "components": [
+        {
+          "type": "Assignments and tests",
+          "weight_pct": 40
+        },
+        {
+          "type": "Examination",
+          "weight_pct": 60
+        }
+      ],
+      "source_ids": [
+        "SDF_ASSESS_AMA1120",
+        "AMA_OFFER_AMA1120"
+      ]
+    },
+    {
+      "subject_id": "sm-005",
+      "academic_year": "2026/27",
+      "components": [
+        {
+          "type": "Assignments, Presentation and In-class Activities",
+          "weight_pct": 25
+        },
+        {
+          "type": "Mid-term Test",
+          "weight_pct": 25
+        },
+        {
+          "type": "Examination",
+          "weight_pct": 50
+        }
+      ],
+      "source_ids": [
+        "SDF_ASSESS_AMA1501",
+        "AMA_OFFER_AMA1501"
+      ]
+    },
+    {
+      "subject_id": "sm-006",
+      "academic_year": "2026/27",
+      "components": [
+        {
+          "type": "Assignments, Presentation and In-class Activities",
+          "weight_pct": 25
+        },
+        {
+          "type": "Mid-term Test",
+          "weight_pct": 25
+        },
+        {
+          "type": "Examination",
+          "weight_pct": 50
+        }
+      ],
+      "source_ids": [
+        "SDF_ASSESS_AMA1602",
+        "AMA_OFFER_AMA1602"
+      ]
+    },
+    {
+      "subject_id": "sm-011",
+      "academic_year": "2026/27",
+      "components": [
+        {
+          "type": "Assignments/Quizzes",
+          "weight_pct": 20
+        },
+        {
+          "type": "Midterm Test",
+          "weight_pct": 20
+        },
+        {
+          "type": "Examination",
+          "weight_pct": 60
+        }
+      ],
+      "source_ids": [
+        "SDF_ASSESS_AMA1751",
+        "AMA_OFFER_AMA1751"
+      ]
+    },
+    {
+      "subject_id": "sm-002",
+      "academic_year": "2026/27",
+      "components": [
+        {
+          "type": "Assignments",
+          "weight_pct": 20
+        },
+        {
+          "type": "Quizzes",
+          "weight_pct": 20
+        },
+        {
+          "type": "Examination",
+          "weight_pct": 60
+        }
+      ],
+      "source_ids": [
+        "SDF_ASSESS_AMA3640",
+        "AMA_OFFER_AMA3640"
+      ]
+    }
+  ],
+  "offerings": [
+    {
+      "subject_id": "sm-020",
+      "academic_year": "2026/27",
+      "semester": "S1",
+      "status": "offered",
+      "source_ids": [
+        "AMA_OFFER_AMA1110"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-020",
+      "academic_year": "2026/27",
+      "semester": "S2",
+      "status": "offered",
+      "source_ids": [
+        "AMA_OFFER_AMA1110"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-004",
+      "academic_year": "2026/27",
+      "semester": "S1",
+      "status": "offered",
+      "source_ids": [
+        "AMA_OFFER_AMA1120"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-004",
+      "academic_year": "2026/27",
+      "semester": "S2",
+      "status": "offered",
+      "source_ids": [
+        "AMA_OFFER_AMA1120"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-004",
+      "academic_year": "2026/27",
+      "semester": "S3",
+      "status": "offered",
+      "source_ids": [
+        "AMA_OFFER_AMA1120"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-005",
+      "academic_year": "2026/27",
+      "semester": "S1",
+      "status": "offered",
+      "source_ids": [
+        "AMA_OFFER_AMA1501"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-005",
+      "academic_year": "2026/27",
+      "semester": "S2",
+      "status": "offered",
+      "source_ids": [
+        "AMA_OFFER_AMA1501"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-006",
+      "academic_year": "2026/27",
+      "semester": "S1",
+      "status": "offered",
+      "source_ids": [
+        "AMA_OFFER_AMA1602"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-006",
+      "academic_year": "2026/27",
+      "semester": "S2",
+      "status": "offered",
+      "source_ids": [
+        "AMA_OFFER_AMA1602"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-011",
+      "academic_year": "2026/27",
+      "semester": "S1",
+      "status": "offered",
+      "source_ids": [
+        "AMA_OFFER_AMA1751"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-011",
+      "academic_year": "2026/27",
+      "semester": "S2",
+      "status": "offered",
+      "source_ids": [
+        "AMA_OFFER_AMA1751"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-002",
+      "academic_year": "2026/27",
+      "semester": "S1",
+      "status": "offered",
+      "source_ids": [
+        "AMA_OFFER_AMA3640"
+      ],
+      "verified": true
+    },
+    {
+      "subject_id": "sm-002",
+      "academic_year": "2026/27",
+      "semester": "S2",
+      "status": "offered",
+      "source_ids": [
+        "AMA_OFFER_AMA3640"
+      ],
+      "verified": true
+    }
+  ],
+  "subjects": [
+    {
+      "subject_id": "sm-002",
+      "canonical_title": "Statistical Inference"
+    },
+    {
+      "subject_id": "sm-022",
+      "canonical_title": "Mathematics for Construction and Environment",
+      "reference_code": "AMA1140"
+    },
+    {
+      "subject_id": "sm-027",
+      "canonical_title": "Honors Calculus",
+      "reference_code": "AMA1703"
+    },
+    {
+      "subject_id": "sm-029",
+      "canonical_title": "Probability and Engineering Statistics",
+      "reference_code": "AMA2104"
+    },
+    {
+      "subject_id": "sm-038",
+      "canonical_title": "Probability & Distributions",
+      "reference_code": "AMA2691"
+    },
+    {
+      "subject_id": "sm-044",
+      "canonical_title": "Introduction to Statistics",
+      "reference_code": "AMA1502"
+    },
+    {
+      "subject_id": "sm-057",
+      "canonical_title": "Statistical Inference",
+      "reference_code": "AMA364"
+    }
+  ],
+  "source_refs": [
+    {
+      "source_id": "AMA_OFFER_AMA1110",
+      "url_or_document": "https://www.polyu.edu.hk/ama/study/subject-library/",
+      "document_title": "PolyU AMA Subject Library",
+      "academic_year": "2026/27",
+      "page_or_section": "Level 1 subjects → Availability for 2026/27 → data row 2, AMA1110. Semester listing: Sem 1 & Sem 2. Tentative schedule. The row links the matching SDF.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "AMA_OFFER_AMA1120",
+      "url_or_document": "https://www.polyu.edu.hk/ama/study/subject-library/",
+      "document_title": "PolyU AMA Subject Library",
+      "academic_year": "2026/27",
+      "page_or_section": "Level 1 subjects → Availability for 2026/27 → data row 3, AMA1120. Semester listing: Sem 1, Sem 2 & Summer. Tentative schedule. The row links the matching SDF.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "AMA_OFFER_AMA1501",
+      "url_or_document": "https://www.polyu.edu.hk/ama/study/subject-library/",
+      "document_title": "PolyU AMA Subject Library",
+      "academic_year": "2026/27",
+      "page_or_section": "Level 1 subjects → Availability for 2026/27 → data row 7, AMA1501. Semester listing: Sem 1 & Sem 2. Tentative schedule. The row links the matching SDF.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "AMA_OFFER_AMA1602",
+      "url_or_document": "https://www.polyu.edu.hk/ama/study/subject-library/",
+      "document_title": "PolyU AMA Subject Library",
+      "academic_year": "2026/27",
+      "page_or_section": "Level 1 subjects → Availability for 2026/27 → data row 8, AMA1602. Semester listing: Sem 1 & Sem 2. Tentative schedule. The row links the matching SDF.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "AMA_OFFER_AMA1751",
+      "url_or_document": "https://www.polyu.edu.hk/ama/study/subject-library/",
+      "document_title": "PolyU AMA Subject Library",
+      "academic_year": "2026/27",
+      "page_or_section": "Level 1 subjects → Availability for 2026/27 → data row 14, AMA1751. Semester listing: Sem 1 & Sem 2. Tentative schedule. The row links the matching SDF.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "AMA_OFFER_AMA3640",
+      "url_or_document": "https://www.polyu.edu.hk/ama/study/subject-library/",
+      "document_title": "PolyU AMA Subject Library",
+      "academic_year": "2026/27",
+      "page_or_section": "Level 3 subjects → Availability for 2026/27 → data row 9, AMA3640. Semester listing: Sem 1 & Sem 2. Tentative schedule. The row links the matching SDF.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_AMA1110",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1110.pdf",
+      "document_title": "PolyU AMA Subject Description Form — AMA1110",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Subject Code / Subject Title / Credit Value / Level. Last Update: August 2022; PDF creation 2022-07-29.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_AMA1120",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1120.pdf",
+      "document_title": "PolyU AMA Subject Description Form — AMA1120",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Subject Code / Subject Title / Credit Value / Level. Last Update: June 2019; PDF creation 2019-08-02.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_AMA1501",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1501.pdf",
+      "document_title": "PolyU AMA Subject Description Form — AMA1501",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Subject Code / Subject Title / Credit Value / Level. September 2025; PDF creation 2025-09-03.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_AMA1602",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1602.pdf",
+      "document_title": "PolyU AMA Subject Description Form — AMA1602",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Subject Code / Subject Title / Credit Value / Level. September 2025; PDF creation 2025-09-03.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_AMA1751",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1751.pdf",
+      "document_title": "PolyU AMA Subject Description Form — AMA1751",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Subject Code / Subject Title / Credit Value / Level. August 2026; PDF creation 2026-08-07.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_AMA3640",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA3640.pdf",
+      "document_title": "PolyU AMA Subject Description Form — AMA3640",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Subject Code / Subject Title / Credit Value / Level. June 2026; PDF creation 2026-06-15.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_ASSESS_AMA1110",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1110.pdf#page=2",
+      "document_title": "AMA1110 — Assessment Methods",
+      "academic_year": "unknown",
+      "page_or_section": "p. 2 Assessment Methods in Alignment with Intended Learning Outcomes, assessment table.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_ASSESS_AMA1120",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1120.pdf#page=1",
+      "document_title": "AMA1120 — Assessment Methods",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Assessment Methods in Alignment with Intended Learning Outcomes, assessment table.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_ASSESS_AMA1501",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1501.pdf#page=2",
+      "document_title": "AMA1501 — Assessment Methods",
+      "academic_year": "unknown",
+      "page_or_section": "p. 2 Assessment Methods in Alignment with Intended Learning Outcomes, assessment table.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_ASSESS_AMA1602",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1602.pdf#page=2",
+      "document_title": "AMA1602 — Assessment Methods",
+      "academic_year": "unknown",
+      "page_or_section": "p. 2 Assessment Methods in Alignment with Intended Learning Outcomes, assessment table.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_ASSESS_AMA1751",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1751.pdf#page=2",
+      "document_title": "AMA1751 — Assessment Methods",
+      "academic_year": "unknown",
+      "page_or_section": "p. 2 Assessment Methods in Alignment with Intended Learning Outcomes, assessment table.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_ASSESS_AMA3640",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA3640.pdf#page=2",
+      "document_title": "AMA3640 — Assessment Methods",
+      "academic_year": "unknown",
+      "page_or_section": "p. 2 Assessment Methods in Alignment with Intended Learning Outcomes, assessment table.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_CONTENT_AMA1110",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1110.pdf#page=1",
+      "document_title": "AMA1110 — Subject Synopsis / Indicative Syllabus",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Subject Synopsis / Indicative Syllabus.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_CONTENT_AMA1120",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1120.pdf#page=1",
+      "document_title": "AMA1120 — Subject Synopsis / Indicative Syllabus",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Subject Synopsis / Indicative Syllabus.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_CONTENT_AMA1501",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1501.pdf#page=1",
+      "document_title": "AMA1501 — Subject Synopsis / Indicative Syllabus",
+      "academic_year": "unknown",
+      "page_or_section": "pp. 1–2 Subject Synopsis / Indicative Syllabus.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_CONTENT_AMA1602",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1602.pdf#page=1",
+      "document_title": "AMA1602 — Subject Synopsis / Indicative Syllabus",
+      "academic_year": "unknown",
+      "page_or_section": "pp. 1–2 Subject Synopsis / Indicative Syllabus.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_CONTENT_AMA1751",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1751.pdf#page=1",
+      "document_title": "AMA1751 — Subject Synopsis / Indicative Syllabus",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Subject Synopsis / Indicative Syllabus.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_CONTENT_AMA3640",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA3640.pdf#page=1",
+      "document_title": "AMA3640 — Subject Synopsis / Indicative Syllabus",
+      "academic_year": "unknown",
+      "page_or_section": "pp. 1–2 Subject Synopsis / Indicative Syllabus.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_EQ_AMA3640",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA3640.pdf#page=1",
+      "document_title": "AMA3640 — Unverified equivalent condition",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Pre-requisite, final line: Principles of Data Science (DSAI1103) or equivalent.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_RULE_AMA1110",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1110.pdf#page=1",
+      "document_title": "AMA1110 — SDF restrictions",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Pre-requisite / Co-requisite / Exclusion rows and their heading scope.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_RULE_AMA1120",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1120.pdf#page=1",
+      "document_title": "AMA1120 — SDF restrictions",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Pre-requisite / Co-requisite / Exclusion rows and their heading scope.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_RULE_AMA1501",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1501.pdf#page=1",
+      "document_title": "AMA1501 — SDF restrictions",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Pre-requisite / Co-requisite / Exclusion rows and their heading scope.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_RULE_AMA1602",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1602.pdf#page=1",
+      "document_title": "AMA1602 — SDF restrictions",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Pre-requisite / Co-requisite / Exclusion rows and their heading scope.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_RULE_AMA1751",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA1751.pdf#page=1",
+      "document_title": "AMA1751 — SDF restrictions",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Pre-requisite / Co-requisite / Exclusion rows and their heading scope.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    },
+    {
+      "source_id": "SDF_RULE_AMA3640",
+      "url_or_document": "https://www.polyu.edu.hk/ama/information/undergraduate/AMA3640.pdf#page=1",
+      "document_title": "AMA3640 — SDF restrictions",
+      "academic_year": "unknown",
+      "page_or_section": "p. 1 Pre-requisite / Co-requisite / Exclusion rows and their heading scope.",
+      "access_level": "public",
+      "checked_at": "2026-11-10"
+    }
+  ]
+}

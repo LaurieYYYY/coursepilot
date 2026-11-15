@@ -14,7 +14,7 @@ CoursePilot answers questions about subjects, explains prerequisite decisions, a
 
 ## Project Links
 
-- [GitHub repository](https://github.com/LaurieYYYY/polyu-studymate)
+- [GitHub repository](https://github.com/LaurieYYYY/coursepilot)
 - [Streamlit demo](https://coursepilot.streamlit.app/)
 
 ## Basic and Additional Features

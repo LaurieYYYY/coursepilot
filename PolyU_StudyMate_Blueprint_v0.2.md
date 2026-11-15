@@ -284,7 +284,7 @@ What-if opens with **Add a completed subject** and also supports adjusting the c
 ## 10. Repository structure
 
 ```text
-polyu-studymate/
+coursepilot/
 ├── app.py                          # Streamlit composition + session state
 ├── src/
 │   ├── models.py                   # shared typed schemas

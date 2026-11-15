@@ -14,7 +14,7 @@ from src.chat import run_chat
 from src.constraints import ELIGIBILITY_REASON_TEXT, target_academic_term, target_academic_year
 from src.graph import explain_prerequisites
 from src.models import (
-    AssessmentPreferences, ChatMessage, ConversationState, EligibilityReport, EligibilityStatus, GraphView,
+    AssessmentPreferences, ChatMessage, ChatResponse, ConversationState, EligibilityReport, EligibilityStatus, GraphView,
     PREFERENCE_FIELDS, PlanReport, ProfileChange, ProfilePreview, Recommendation, SetCreditCap,
     StudentProfile, SubjectListChange, SubjectVersion, UpdatePreferences,
 )
@@ -36,6 +36,7 @@ RESTRICTIONS = {
 }
 SEMESTERS = {"S1": "Semester 1", "S2": "Semester 2", "S3": "Summer Term"}
 PROGRAMME_NAMES = {"AMA_APPLIED_MATH": "Applied Mathematics"}
+GRAPH_TAB = "Prerequisite Graph"
 PLANNER_TAB = "Semester Planner"
 
 PAGE_STYLES = """
@@ -268,6 +269,11 @@ def open_planner() -> None:
     st.session_state.active_tab = PLANNER_TAB
 
 
+def open_prerequisite_graph(subject_id: str) -> None:
+    st.session_state.target_subject_id = subject_id
+    st.session_state.active_tab = GRAPH_TAB
+
+
 def create_preview(change: ProfileChange | None) -> None:
     if change is not None:
         state = st.session_state
@@ -431,6 +437,32 @@ def render_preview_impact(preview: ProfilePreview, labels: dict[str, str]) -> No
             render_sources(sources)
 
 
+def render_graph_shortcuts(
+    response: ChatResponse, catalog: dict[str, SubjectVersion], year: str, turn: int,
+) -> None:
+    subjects = {}
+    uses_unconfirmed_profile = False
+    for action in response.action_results:
+        if action.academic_year != year:
+            continue
+        for subject_id in action.subject_ids:
+            if subject_id in catalog:
+                subjects[subject_id] = catalog[subject_id].code
+                uses_unconfirmed_profile |= action.profile_source in {"pending_preview", "hypothetical"}
+    if not subjects:
+        return
+
+    with st.container(horizontal=True):
+        for subject_id, code in subjects.items():
+            label = "View prerequisite graph" if len(subjects) == 1 else f"View prerequisite graph for {code}"
+            st.button(
+                f"{label} →", type="tertiary", key=f"open_graph_{turn}_{subject_id}",
+                on_click=open_prerequisite_graph, args=(subject_id,),
+            )
+    if uses_unconfirmed_profile:
+        st.caption("The graph uses your confirmed profile.")
+
+
 def render_chat(
     profile: StudentProfile, target: str | None, labels: dict[str, str], catalog: dict[str, SubjectVersion],
 ) -> None:
@@ -483,15 +515,21 @@ def render_chat(
             state.what_if_preview = response.profile_preview
         turns.append((question, response.model_copy(update={
             "conversation": None, "profile_preview": None, "clear_profile_preview": False,
-            "action_plan": None, "action_results": [],
+            "action_plan": None,
+            "action_results": [
+                action.model_copy(update={"effective_profile": None, "tool_results": []})
+                for action in response.action_results
+                if action.status == "succeeded" and action.type in {"eligibility", "prerequisites"}
+            ],
         })))
 
     with conversation:
-        for question, response in turns:
+        for turn, (question, response) in enumerate(turns):
             with st.chat_message("user"):
                 st.text(question)
             with st.chat_message("CoursePilot", avatar=":material/explore:"):
                 st.markdown(response.answer)
+                render_graph_shortcuts(response, catalog, year, turn)
                 if response.source_ids:
                     with st.expander("Answer sources"):
                         render_sources(response.source_ids)
@@ -587,7 +625,7 @@ def main() -> None:
         )
 
     chat_tab, graph_tab, planner_tab, what_if_tab = st.tabs(
-        ["Chat", "Prerequisite Graph", PLANNER_TAB, "What-if"],
+        ["Chat", GRAPH_TAB, PLANNER_TAB, "What-if"],
         key="active_tab", on_change="rerun",
     )
     targets = sorted(catalog, key=option_labels.get)

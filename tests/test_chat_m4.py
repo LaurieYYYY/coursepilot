@@ -149,6 +149,43 @@ def test_applied_chat_interest_opens_updated_planner_in_same_session(ui):
     assert any("Matched interests: data_visualization." in item.value for item in app.caption)
 
 
+def test_chat_eligibility_and_completion_followup_open_the_target_graph(ui):
+    app, ask = ui(demo=True)
+    app.selectbox(key="target_subject_id").set_value("sm-003").run()
+    current = ask("Can I take AMA3602?", {"mode": "new", "actions": [
+        {"type": "eligibility", "subjects": ["AMA3602"]},
+    ]})
+    assert "ineligible" in current.answer.lower()
+    app.button(key="open_graph_0_sm-001").click().run()
+    assert not app.exception
+    assert app.session_state.active_tab == "Prerequisite Graph"
+    assert app.selectbox(key="target_subject_id").value == "sm-001"
+    assert any("AMA1751" in line and "Missing" in line for line in app.get("graphviz_chart")[0].proto.spec.splitlines())
+
+    app.session_state.active_tab = "Chat"
+    reply = ask("I forgot I already completed AMA1751. What else do I need?", {"mode": "new", "actions": [
+        {"type": "propose_completed", "subject": "AMA1751"},
+        {"type": "prerequisites", "profile": {"kind": "action_preview", "action": 1}},
+    ]})
+    assert "**Statistics group** still requires one of" in reply.answer
+    assert "**Mathematics group** is satisfied by AMA1751" in reply.answer
+    preview_id = app.session_state.what_if_preview.preview_id
+    assert any(item.value == "The graph uses your confirmed profile." for item in app.caption)
+    app.button(key="open_graph_1_sm-001").click().run()
+    assert not app.exception
+    assert app.session_state.profile.completed_subject_ids == []
+    assert app.session_state.what_if_preview.preview_id == preview_id
+
+    app.session_state.active_tab = "Chat"
+    confirm(app, "chat", "apply")
+    app.button(key="open_graph_1_sm-001").click().run()
+    assert not app.exception
+    assert app.session_state.active_tab == "Prerequisite Graph"
+    assert app.session_state.profile.completed_subject_ids == ["sm-011"]
+    assert "what_if_preview" not in app.session_state
+    assert any("AMA1751" in line and "Completed" in line for line in app.get("graphviz_chart")[0].proto.spec.splitlines())
+
+
 def test_demo_completion_changes_confirmed_chat_graph_and_planner_together(ui):
     profile = StudentProfile.model_validate({**FIXTURE["profile"], "selected_subject_ids": ["sm-001"]})
     app, ask = ui(demo=True, profile=profile)

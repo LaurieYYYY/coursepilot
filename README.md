@@ -21,7 +21,7 @@ CoursePilot answers questions about subjects, explains prerequisite decisions, a
 
 - **Basic feature · English course chatbot.** Look up credits, syllabus topics, assessments and offerings. Compare subjects, ask follow-up questions about eligibility, and open **Answer sources** to see the supporting documents.
 - **Version-aware Academic Knowledge Base.** SQLite stores subject records by academic year and links verified course-code changes to a stable subject identity. For example, “How many credits is AMA1611 in 2026/27?” resolves the old code to DSAI1102 and returns 3 credits with sources.
-- **Interactive Prerequisite Graph.** Select a subject and update the completed subjects in the sidebar to see which branches are satisfied. Python evaluates AND/OR prerequisite groups and reports co-requisites and exclusions separately. For AMA3602, recording AMA1751 as completed satisfies the mathematics group, while a statistics option is still needed.
+- **Interactive Prerequisite Graph.** Select **View prerequisite graph →** in a Chat eligibility or prerequisite answer to open the subject's graph for the planning academic year. The graph uses the confirmed profile. Python evaluates AND/OR prerequisite groups and reports co-requisites and exclusions separately. For AMA3602, recording AMA1751 as completed satisfies the mathematics group, while a statistics option is still needed.
 - **Interactive Semester Planner and What-if.** The planner filters for unfinished subjects with verified eligibility and a listing in the target term. It ranks them using syllabus topics, assessment preferences and any verified programme relevance data. The selected plan checks credits and subject conflicts. What-if can preview a completed subject or a different credit cap. **Apply** confirms the change. **Cancel** discards the preview. After applying a preference in Chat, select **View updated recommendations →** to open the Planner in the same session.
 
 The language model proposes structured actions for each question. Python validates the actions, queries the knowledge base, computes rule and planning results, and attaches source references. A second model call can select the order and layout of evidence-backed sections.
@@ -63,7 +63,7 @@ Run the test suite from the project root.
 python -m pytest -q
 ```
 
-The submission build passed 288 tests, including database import, course-code resolution, rule evaluation, chat and planner interactions.
+The submission build passed 289 tests, including database import, course-code resolution, rule evaluation, chat and planner interactions.
 
 ## Prompts and Knowledge Base
 

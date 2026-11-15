@@ -7,6 +7,7 @@
 - 页面、Chat 和提交材料使用 **CoursePilot**。副标题使用 *An AI Academic Planning Assistant for PolyU Students (Student Project)*。部署继续使用现有的 `STUDYMATE_*` 环境变量。
 - Chat 是默认标签页。**Interactive Prerequisite Graph**、**Interactive Semester Planner** 和 What-if 有各自入口，共用已确认档案。默认视图优先显示结论和操作，用户可以展开依据、来源和详细预览。
 - Chat 的科目目录展示目标学年有版本记录的科目。Semester Planner 按目标学期和已核验的资格独立决定推荐。
+- 偏好预览成功应用后，Chat 显示 **View updated recommendations →**。入口在同一个会话内切到 Semester Planner，使用已确认档案。Cancel 或待再次确认的刷新预览不显示新确认提示。
 
 ## COMP4431 提交与演示
 

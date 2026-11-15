@@ -261,7 +261,7 @@ The single-page Streamlit workspace uses a shared student profile and four tabs.
 - **Chat.** The default tab includes natural language input, documented old and new codes, evidence-backed answers and expandable sources. The catalogue shows subjects with a version in the profile's target academic year.
 - **Prerequisite Graph.** A target subject picker, eligibility summary, AND/OR graph and expandable details and sources.
 - **Semester Planner.** Ranked recommendations with expandable reasons, an editable selected plan, credit totals and violations.
-- **What-if.** A full impact preview with eligibility, ranking, graph and plan changes. Chat shows a compact preview and uses the same confirmation actions.
+- **What-if.** A full impact preview with eligibility, ranking, graph and plan changes. Chat shows a compact preview and uses the same confirmation actions. Applying a preference preview gives Chat a link that opens the Planner in the same session.
 
 All views call the same services. Streamlit reruns after state changes, but avoids unnecessary LLM calls: checking a box should invoke Python inference/recommendation, not generative reasoning. A reusable `profile_revision`/signature may help with caching. Choose a graph renderer that supports the required interactivity; **static graph rendering is a fallback only** and must not be presented as clickable if not implemented.
 

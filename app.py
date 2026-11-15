@@ -36,6 +36,7 @@ RESTRICTIONS = {
 }
 SEMESTERS = {"S1": "Semester 1", "S2": "Semester 2", "S3": "Summer Term"}
 PROGRAMME_NAMES = {"AMA_APPLIED_MATH": "Applied Mathematics"}
+PLANNER_TAB = "Semester Planner"
 
 PAGE_STYLES = """
 <style>
@@ -257,8 +258,14 @@ def apply_preview(preview_id: str) -> None:
     )
     if refreshed is None:
         cancel_preview(preview_id)
+        if isinstance(preview.change.root, UpdatePreferences):
+            state.preferences_applied = True
     else:
         state.what_if_preview = refreshed
+
+
+def open_planner() -> None:
+    st.session_state.active_tab = PLANNER_TAB
 
 
 def create_preview(change: ProfileChange | None) -> None:
@@ -321,7 +328,10 @@ def render_pending_preview(
         before = preview.base_profile
         after = preview.result.updated_profile
         values = {
-            "interests": (", ".join(before.interests) or "None", ", ".join(after.interests) or "None"),
+            "interests": (
+                ", ".join(tag.replace("_", " ").capitalize() for tag in before.interests) or "None",
+                ", ".join(tag.replace("_", " ").capitalize() for tag in after.interests) or "None",
+            ),
             "prefer_project_based": (before.assessment_preferences.prefer_project_based, after.assessment_preferences.prefer_project_based),
             "avoid_final_exam": (before.assessment_preferences.avoid_final_exam, after.assessment_preferences.avoid_final_exam),
             "max_credits": (f"{before.max_credits:g}", f"{after.max_credits:g}"),
@@ -341,16 +351,17 @@ def render_pending_preview(
 
     result = preview.result
     if location == "chat":
-        st.caption(
-            f"Eligibility changes · {len(result.eligibility_deltas)}  |  "
-            f"Ranking changes · {len(result.recommendation_deltas)}  |  "
-            f"Plan after change · {result.plan_report.status.capitalize()}"
-        )
+        if not isinstance(payload, UpdatePreferences):
+            st.caption(
+                f"Eligibility changes · {len(result.eligibility_deltas)}  |  "
+                f"Ranking changes · {len(result.recommendation_deltas)}  |  "
+                f"Plan after change · {result.plan_report.status.capitalize()}"
+            )
+            st.caption("See the What-if tab for the full preview.")
         for violation in result.plan_report.violations:
             st.error(violation)
         for warning in result.plan_report.warnings:
             st.warning(warning)
-        st.caption("See the What-if tab for the full preview.")
     else:
         render_preview_impact(preview, labels)
     with st.container(horizontal=True):
@@ -456,6 +467,7 @@ def render_chat(
     preview_panel = st.container()
     question = st.chat_input("Ask CoursePilot", key="chat_question") or starter
     if question:
+        state.pop("preferences_applied", None)
         welcome.empty()
         with conversation, st.spinner("Checking your question…"):
             history = [ChatMessage(role="user", content=message) for message, _ in turns]
@@ -486,6 +498,13 @@ def render_chat(
     if state.get("what_if_preview") is not None:
         with preview_panel, st.container(border=True):
             render_pending_preview(profile, labels, target, location="chat")
+    elif state.get("preferences_applied"):
+        with preview_panel, st.container(horizontal=True, vertical_alignment="center"):
+            st.markdown("**Preferences applied.**")
+            st.button(
+                "View updated recommendations →", type="tertiary", key="open_updated_planner",
+                on_click=open_planner,
+            )
 
 
 @st.cache_resource(show_spinner=False)
@@ -568,7 +587,8 @@ def main() -> None:
         )
 
     chat_tab, graph_tab, planner_tab, what_if_tab = st.tabs(
-        ["Chat", "Prerequisite Graph", "Semester Planner", "What-if"],
+        ["Chat", "Prerequisite Graph", PLANNER_TAB, "What-if"],
+        key="active_tab", on_change="rerun",
     )
     targets = sorted(catalog, key=option_labels.get)
     with graph_tab:

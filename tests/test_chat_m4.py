@@ -67,7 +67,7 @@ def test_atomic_preferences_keep_plan_and_graph_in_sync(ui, monkeypatch):
     chat_settings, what_if_settings = [table.value for table in app.table if "Setting" in table.value.columns]
     assert chat_settings.equals(what_if_settings)
     assert chat_settings.to_dict("records") == [
-        {"Setting": "Interests", "Before": "data_visualization", "After": "machine_learning"},
+        {"Setting": "Interests", "Before": "Data visualization", "After": "Machine learning"},
         {"Setting": "Avoid final exam", "Before": "False", "After": "True"},
         {"Setting": "Maximum credits", "Before": "15", "After": "12"},
     ]
@@ -85,6 +85,7 @@ def test_atomic_preferences_keep_plan_and_graph_in_sync(ui, monkeypatch):
     assert "1. TEST-VIS" in confirmed.answer
     confirm(app, "chat", "cancel")
     assert app.session_state.profile == before and "what_if_preview" not in app.session_state
+    assert not any(button.key == "open_updated_planner" for button in app.button)
 
     ask(PREFERENCES[2]["question"], PREFERENCES[2]["plan"])
     confirm(app, "what_if", "apply")
@@ -113,6 +114,7 @@ def test_stale_batch_rebases_on_sidebar_and_graph_before_apply(ui):
     assert preview.refreshed and preview.preview_id != old_id
     assert not preview.result.updated_profile.assessment_preferences.prefer_project_based
     assert app.session_state.profile.max_credits == 15
+    assert not any(button.key == "open_updated_planner" for button in app.button)
     app.selectbox(key="target_subject_id").set_value("ML").run()
     confirm(app, "what_if", "apply")
     assert app.session_state.what_if_preview.graph_subject_id == "ML"
@@ -120,6 +122,31 @@ def test_stale_batch_rebases_on_sidebar_and_graph_before_apply(ui):
     confirm(app, "chat", "apply")
     assert app.session_state.profile.max_credits == 12
     assert not app.session_state.profile.assessment_preferences.prefer_project_based
+
+
+def test_applied_chat_interest_opens_updated_planner_in_same_session(ui):
+    app, ask = ui(demo=True)
+    assert any("1. AMA1707" in item.value for item in app.markdown)
+    question = "Focus on data visualization."
+    reply = ask(question, {"mode": "new", "actions": [{
+        "type": "propose_preferences",
+        "changes": {"type": "update_preferences", "interests": ["data_visualization"]},
+    }]})
+    assert "I prepared a single preview for your requested preference changes. Use Apply or Cancel." in reply.answer
+    assert not any(button.key == "open_updated_planner" for button in app.button)
+    assert not app.session_state.profile.interests
+
+    confirm(app, "chat", "apply")
+    assert app.session_state.active_tab == "Chat"
+    assert app.session_state.profile.interests == ["data_visualization"]
+    app.button(key="open_updated_planner").click().run()
+
+    assert not app.exception
+    assert app.session_state.active_tab == "Semester Planner"
+    assert app.session_state.chat_turns[-1][0] == question
+    assert app.session_state.profile.interests == ["data_visualization"]
+    assert any("1. DSAI1102" in item.value for item in app.markdown)
+    assert any("Matched interests: data_visualization." in item.value for item in app.caption)
 
 
 def test_demo_completion_changes_confirmed_chat_graph_and_planner_together(ui):

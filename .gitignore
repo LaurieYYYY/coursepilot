@@ -11,6 +11,10 @@ __pycache__/
 !.env.example
 .streamlit/secrets.toml
 
+# Local development guidance
+/AGENTS.md
+/PolyU_StudyMate_Blueprint_v0.2.md
+
 # Source documents and private data
 *.pdf
 /data/raw_pdf/

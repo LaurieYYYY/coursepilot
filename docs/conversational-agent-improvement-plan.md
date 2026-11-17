@@ -1,6 +1,6 @@
 # StudyMate 下一轮改进任务卡
 
-目标是让 Chatbot 能理解连续追问、组合已有的 TC1–TC3 工具，并把用户提出的档案变更带入 What-if 预览。最终流程为 **用户消息与会话状态 → DeepSeek 规划动作 → Python 校验并执行 → 根据工具结果回答 → 用户确认档案变更**。现有实现和失败案例见 [当前能力与 Agentic Workflow](current-capabilities-and-agentic-workflow.md)。工作协议见 [AGENTS.md](../AGENTS.md#conversational-academic-agent-改进协议)。
+目标是让 Chatbot 能理解连续追问、组合已有的 TC1–TC3 工具，并把用户提出的档案变更带入 What-if 预览。最终流程为 **用户消息与会话状态 → DeepSeek 规划动作 → Python 校验并执行 → 根据工具结果回答 → 用户确认档案变更**。现有实现和失败案例见 [当前能力与 Agentic Workflow](current-capabilities-and-agentic-workflow.md)。开发协议记录在本地的 `AGENTS.md` 中。
 
 ## 交付顺序
 

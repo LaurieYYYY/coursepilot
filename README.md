@@ -16,6 +16,7 @@ CoursePilot answers questions about subjects, explains prerequisite decisions, a
 
 - [GitHub repository](https://github.com/LaurieYYYY/coursepilot)
 - [Streamlit demo](https://coursepilot.streamlit.app/)
+- [Live demo prompts](demonstration_prompts.txt)
 
 ## Basic and Additional Features
 
